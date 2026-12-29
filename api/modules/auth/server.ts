@@ -13,7 +13,7 @@ function asset(file: string, type: string) {
   return { type, body }
 }
 
-export function authServer(db: Database) {
+export function authServer(db: Database, bonusDemo = false) {
   const auth = createAuth(db)
   const handleAuth = authRoutes(auth)
   const handleSales = catalogueRoutes(db, auth.getSession)
@@ -28,6 +28,15 @@ export function authServer(db: Database) {
     ['/casque.svg', asset('sales/casque.svg', 'image/svg+xml')],
     ['/clavier.svg', asset('sales/clavier.svg', 'image/svg+xml')],
   ])
+
+  if (bonusDemo) {
+    files.set('/demo.ts', asset('bonus/demo.ts', 'text/javascript'))
+    files.set('/images.ts', asset('bonus/images.ts', 'text/javascript'))
+    files.set('/recovery.ts', asset('bonus/recovery.ts', 'text/javascript'))
+    files.set('/demo.css', asset('bonus/demo.css', 'text/css'))
+    const page = files.get('/ventes')!
+    page.body = page.body.replace('</head>', '<link rel="stylesheet" href="/demo.css"><script type="module" src="/demo.ts"></script></head>')
+  }
 
   return createServer((req, res) => {
     const path = req.url?.split('?')[0] ?? '/'

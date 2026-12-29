@@ -1,0 +1,26 @@
+#salon {
+  margin-top: 24px;
+  padding: clamp(18px, 4vw, 36px);
+  background: white;
+  border-radius: 24px;
+  border: 1px solid #e8e5f1;
+}
+#salon h2 { font-size: 23px }
+#salon span { color: #5633ca; font-size: 14px; font-weight: 600 }
+#salon ol { list-style: none; padding: 0; max-height: 340px; overflow: auto }
+#salon ol:empty::after { content: "Aucun message dans ce salon."; color: #665e78 }
+#salon li { padding: 12px 0; border-top: 1px solid #eeeaf6; overflow-wrap: anywhere }
+#salon b { color: #5535c7; margin-right: 12px }
+#salon img { display: block; max-width: 100%; max-height: 190px; margin-top: 6px; border-radius: 12px }
+#salon form { display: flex; flex-wrap: wrap; gap: 10px }
+#salon input, #salon button { padding: 12px 16px; font: inherit; border-radius: 12px }
+#salon input { min-width: 0; flex: 1 1 260px; border: 1px solid #ccc9d8 }
+#salon button { cursor: pointer; border: 0; background: #5836d9; color: white; font-weight: 600 }
+#salon button[type=button] { background: #ede7ff; color: #5633ca }
+#salon button:disabled { opacity: .6; cursor: wait }
+#salon p { color: #af2339; margin-bottom: 0 }
+#salon p:empty { display: none }
+@media (max-width: 520px) {
+  #salon button { flex: 1 0 auto; padding: 12px 10px; font-size: 14px }
+  #salon input { flex-basis: 100% }
+}
