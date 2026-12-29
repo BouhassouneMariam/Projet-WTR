@@ -69,6 +69,16 @@ passe de développement hors environnement local.
 - `POST /api/auth/reset-password` — remplace le mot de passe avec l'e-mail, le
   code de réinitialisation et le nouveau mot de passe.
 - `GET /api/users/me` — renvoie le profil authentifié.
+- `GET /` — affiche la page racine de connexion au flux. La connexion reste
+  isolée dans `sessionStorage`, chaque onglet ouvre et ferme son propre
+  `fetch` SSE avec son jeton, et l'écoute précédente est annulée avant une
+  nouvelle connexion.
+- `GET /api/events` — ouvre un flux Server-Sent Events authentifié. Chaque
+  onglet ouvre sa propre requête avec `Authorization: Bearer <access_token>`.
+  Les événements sont envoyés uniquement aux flux du compte concerné ; les
+  connexions sont retirées à leur fermeture. Le flux commence par `ready`,
+  émet ensuite les événements `message` publiés pour le compte et envoie un
+  keepalive périodique.
 - `POST /api/auth/logout` — révoque le jeton Bearer utilisé.
 
 Commencez par inscrire un client.

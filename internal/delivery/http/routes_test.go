@@ -30,6 +30,32 @@ func TestHealthRoute(t *testing.T) {
 	}
 }
 
+func TestRootRouteOpensOneStreamPerTab(t *testing.T) {
+	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	response := httptest.NewRecorder()
+
+	NewRouter(nil, nil).ServeHTTP(response, request)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", response.Code, http.StatusOK)
+	}
+	if got := response.Header().Get("Content-Type"); got != "text/html; charset=utf-8" {
+		t.Fatalf("Content-Type = %q, want %q", got, "text/html; charset=utf-8")
+	}
+	body := response.Body.String()
+	for _, required := range []string{
+		`sessionStorage`,
+		`fetch("/api/events"`,
+		`new AbortController()`,
+		`streamController.abort()`,
+		`window.addEventListener("pagehide"`,
+	} {
+		if !strings.Contains(body, required) {
+			t.Fatalf("root page missing %q", required)
+		}
+	}
+}
+
 func TestAuthAndCurrentUserRoutes(t *testing.T) {
 	account := domainuser.User{
 		ID:           "user-id",

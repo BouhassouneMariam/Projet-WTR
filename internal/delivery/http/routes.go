@@ -47,6 +47,7 @@ type resetPasswordUseCases interface {
 // NewRouter creates the HTTP routes for the application.
 func NewRouter(authService authUseCases, userService userUseCases, modules ...Module) http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", serveRootPage)
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.WriteHeader(http.StatusOK)

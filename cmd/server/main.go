@@ -62,10 +62,12 @@ func run() error {
 	orders := postgres.NewOrderRepository(db)
 	orderService := applicationorder.New(orders)
 	paymentService := applicationpayment.New(postgres.NewPaymentRepository(db))
+	streamHub := deliveryhttp.NewStreamHub()
 
 	server := &http.Server{
 		Addr: config.HTTPAddress(),
 		Handler: deliveryhttp.NewRouter(authService, userService,
+			deliveryhttp.StreamRoutes(streamHub),
 			deliveryhttp.WithProducts(applicationproduct.New(postgres.NewProductRepository(db))),
 			deliveryhttp.WithCart(applicationcart.New(postgres.NewCartRepository(db))),
 			deliveryhttp.UserAdminRoutes(applicationuser.NewAdmin(users, security.HashPassword)),
