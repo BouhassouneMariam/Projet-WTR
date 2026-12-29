@@ -45,6 +45,30 @@ func (h *StreamHub) Publish(userID string, event any) error {
 	return nil
 }
 
+// PublishAll sends an event to every active authenticated stream.
+func (h *StreamHub) PublishAll(event any) error {
+	data, err := json.Marshal(event)
+	if err != nil {
+		return fmt.Errorf("marshal event stream message: %w", err)
+	}
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, subscribers := range h.subscribers {
+		for subscriber := range subscribers {
+			if len(subscriber) == cap(subscriber) {
+				return ErrStreamBackpressure
+			}
+		}
+	}
+	for _, subscribers := range h.subscribers {
+		for subscriber := range subscribers {
+			subscriber <- data
+		}
+	}
+	return nil
+}
+
 func (h *StreamHub) subscribe(userID string) (chan []byte, func()) {
 	channel := make(chan []byte, 16)
 	h.mu.Lock()

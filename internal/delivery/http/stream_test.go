@@ -112,6 +112,36 @@ func TestPublishReportsInvalidEventsAndSlowSubscribers(t *testing.T) {
 	}
 }
 
+func TestPublishAllBroadcastsToEveryUserAndDoesNotPartiallyPublish(t *testing.T) {
+	hub := NewStreamHub()
+	customer, unsubscribeCustomer := hub.subscribe("customer")
+	defer unsubscribeCustomer()
+	admin, unsubscribeAdmin := hub.subscribe("admin")
+	defer unsubscribeAdmin()
+
+	event := map[string]string{"type": "announcement"}
+	if err := hub.PublishAll(event); err != nil {
+		t.Fatalf("broadcast announcement: %v", err)
+	}
+	for name, subscriber := range map[string]chan []byte{"customer": customer, "admin": admin} {
+		if got := string(<-subscriber); !strings.Contains(got, `"type":"announcement"`) {
+			t.Errorf("%s event = %q", name, got)
+		}
+	}
+
+	for i := 0; i < cap(customer); i++ {
+		if err := hub.Publish("customer", event); err != nil {
+			t.Fatalf("fill customer stream: %v", err)
+		}
+	}
+	if err := hub.PublishAll(event); !errors.Is(err, ErrStreamBackpressure) {
+		t.Fatalf("broadcast error = %v, want %v", err, ErrStreamBackpressure)
+	}
+	if len(admin) != 0 {
+		t.Fatal("event was partially published to another user")
+	}
+}
+
 type streamAuthStub map[string]domainuser.User
 
 func (s streamAuthStub) Register(context.Context, string, string) (domainuser.User, error) {

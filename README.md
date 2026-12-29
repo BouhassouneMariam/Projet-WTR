@@ -28,8 +28,8 @@ Ouvrez le front sur [http://localhost:3000](http://localhost:3000), l'API sur
 être modifiés dans `.env`.
 
 Le front est dans `web/` : les routes sont déclarées dans `web/src/App.tsx` et
-les modules à compléter se trouvent dans `web/src/modules/` (authentification,
-catalogue, panier, commandes, paiement et administration).
+les modules se trouvent dans `web/src/modules/` (authentification, catalogue,
+panier, commandes, paiement, annonces et administration).
 Pour lancer uniquement le serveur de développement du front, utilisez
 `npm --prefix web install`, puis `npm --prefix web run dev` ; ses requêtes API
 sont relayées vers `http://127.0.0.1:8080` par défaut.
@@ -44,13 +44,15 @@ Pour démarrer uniquement PostgreSQL et Mailpit :
 docker compose up -d --wait db mailpit
 ```
 
-Les migrations 001 à 007 sont exécutées dans l'ordre lors de la création du
+Les migrations 001 à 008 sont exécutées dans l'ordre lors de la création du
 volume `postgres_data`. La migration 006 ajoute les catégories Informatique et Livres.
 Sur un volume existant, [appliquez la migration 006](docs/produits-panier.md#base-existante)
 une seule fois pour ajouter les catégories manquantes en conservant vos données.
 Les identifiants de développement sont configurables dans `.env`.
 La migration 007 permet de supprimer un compte en conservant ses commandes.
 Sur une base existante, [appliquez-la avant de lancer cette version](docs/comptes-utilisateurs.md#base-existante).
+La migration 008 crée la table des annonces ; appliquez-la également une fois
+sur les bases existantes avant de lancer cette version.
 
 La commande suivante crée le premier compte administrateur, déjà confirmé.
 
@@ -98,10 +100,14 @@ passe de développement hors environnement local.
   nouvelle connexion.
 - `GET /api/events` — ouvre un flux Server-Sent Events authentifié. Chaque
   onglet ouvre sa propre requête avec `Authorization: Bearer <access_token>`.
-  Les événements sont envoyés uniquement aux flux du compte concerné ; les
+  Les événements personnels sont envoyés uniquement aux flux du compte
+  concerné ; les annonces sont diffusées à tous les flux authentifiés. Les
   connexions sont retirées à leur fermeture. Le flux commence par `ready`,
-  émet ensuite les événements `message` publiés pour le compte et envoie un
-  keepalive périodique.
+  émet ensuite des événements `message` et envoie un keepalive périodique.
+- `GET /api/announcements` — renvoie les 20 dernières annonces au compte
+  authentifié.
+- `POST /api/admin/announcements` — crée une annonce (`title`, `content`),
+  réservé aux administrateurs, l'enregistre puis la diffuse via SSE.
 - `POST /api/auth/logout` — révoque le jeton Bearer utilisé.
 
 Commencez par inscrire un client.

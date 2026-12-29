@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	applicationannouncement "github.com/TheaCOLINOT/go-project/internal/application/announcement"
 	applicationauth "github.com/TheaCOLINOT/go-project/internal/application/auth"
 	applicationcart "github.com/TheaCOLINOT/go-project/internal/application/cart"
 	applicationorder "github.com/TheaCOLINOT/go-project/internal/application/order"
@@ -63,11 +64,13 @@ func run() error {
 	orderService := applicationorder.New(orders)
 	paymentService := applicationpayment.New(postgres.NewPaymentRepository(db))
 	streamHub := deliveryhttp.NewStreamHub()
+	announcementService := applicationannouncement.New(postgres.NewAnnouncementRepository(db))
 
 	server := &http.Server{
 		Addr: config.HTTPAddress(),
 		Handler: deliveryhttp.NewRouter(authService, userService,
 			deliveryhttp.StreamRoutes(streamHub),
+			deliveryhttp.AnnouncementRoutes(announcementService, streamHub),
 			deliveryhttp.WithProducts(applicationproduct.New(postgres.NewProductRepository(db))),
 			deliveryhttp.WithCart(applicationcart.New(postgres.NewCartRepository(db))),
 			deliveryhttp.UserAdminRoutes(applicationuser.NewAdmin(users, security.HashPassword)),

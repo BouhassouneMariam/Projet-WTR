@@ -1,5 +1,6 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 import AdminModule from "./modules/admin";
+import AnnouncementsModule from "./modules/announcements";
 import AuthModule from "./modules/auth";
 import CartModule from "./modules/cart";
 import CatalogModule from "./modules/catalog";
@@ -13,6 +14,7 @@ const navigation = [
   { to: "/commandes", label: "Commandes" },
   { to: "/paiement", label: "Paiement" },
   { to: "/compte", label: "Compte" },
+  { to: "/annonces", label: "Annonces" },
   { to: "/administration", label: "Administration" },
 ];
 
@@ -73,6 +75,7 @@ export default function App() {
           <Route path="/commandes" element={<OrdersModule />} />
           <Route path="/paiement" element={<PaymentsModule />} />
           <Route path="/compte" element={<AuthModule />} />
+          <Route path="/annonces" element={<AnnouncementsModule />} />
           <Route path="/administration" element={<AdminModule />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
