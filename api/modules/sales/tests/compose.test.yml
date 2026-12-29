@@ -1,0 +1,32 @@
+name: wtr-sales-test
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: wtr_test
+      POSTGRES_PASSWORD: local_test_only
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d wtr_test -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  tests:
+    image: node:24-alpine
+    working_dir: /app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      WTR_TEST_DATABASE_URL: postgres://postgres:local_test_only@db:5432/wtr_test
+    volumes:
+      - ../:/app/api/modules/sales:ro
+      - ../../../../db:/app/db:ro
+    command:
+      - sh
+      - -ec
+      - |
+        npm install --no-save --ignore-scripts --no-audit --no-fund pg@8 @types/pg@8 @types/node@24 typescript@5.9
+        ./node_modules/.bin/tsc --noEmit --strict --skipLibCheck --module esnext --moduleResolution bundler --target es2022 --allowImportingTsExtensions api/modules/sales/tests/*.test.ts
+        node --test api/modules/sales/tests/*.test.ts
