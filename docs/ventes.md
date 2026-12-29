@@ -34,14 +34,16 @@ La boutique Go utilise déjà des tables du même nom. Garder les deux bases sé
 Le chargement des données conserve les réservations et le stock existant.
 Les modules échangent les identifiants publics `business_id`.
 
-## Réservation
+## Réservation WebSocket
 
-`createSales(postgresSales(pool), canAct)` fournit `getSale(saleId)` et
-`reserve(session, socketId, saleId)`. Le serveur fournit la session et
-l’identifiant du socket. Le module des salons vérifie la présence avec
-`canAct(socketId, saleId)`.
+Brancher `registerReservations(socket, options)` lors de la connexion Socket.IO en mode WebSocket.
+Le client envoie `sale:reserve` avec `saleId`, `requestId` et une fonction de réponse.
 
-Une réservation réussie renvoie le stock restant et l’identifiant de réservation.
-Après validation en base, le serveur peut diffuser `sale:stock` au salon et
-`reservation.created` au module de notifications. Seul le demandeur reçoit
-le motif d’un refus.
+- `sales` utilise `createSales(postgresSales(pool), canAct)`. Le module des salons vérifie la présence et les exclusions.
+- `getSession()` relit la session côté serveur à chaque demande.
+- `sendStock(saleId, stock)` diffuse `sale:stock` dans le salon concerné, émetteur compris, avec uniquement `saleId` et `stock`.
+- `publish` transmet `reservation.created` au bus interne pour les notifications et les statistiques.
+
+Le demandeur reçoit `ok`, `requestId` et le stock ou un code et un motif en français.
+Les refus ne déclenchent aucune diffusion. Pour tester avec les salons et le bus simulés, lancer
+`node --test api/modules/sales/tests/websocket.test.ts`.
