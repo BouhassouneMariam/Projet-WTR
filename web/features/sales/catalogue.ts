@@ -1,3 +1,5 @@
+import { prepareReservation } from './reservation.ts'
+
 type Sale = {
   id: string
   name: string
@@ -22,7 +24,7 @@ if (saleId) {
   list.classList.add('detail')
 }
 
-function showSale(sale: Sale) {
+function showSale(sale: Sale, isClient: boolean) {
   const card = template.content.cloneNode(true) as DocumentFragment
   const image = card.querySelector('img')!
   const visual = card.querySelector<HTMLElement>('.visual')!
@@ -41,14 +43,17 @@ function showSale(sale: Sale) {
     style: 'currency', currency: 'EUR', minimumFractionDigits: 0,
   })
 
-  status.textContent = !sale.open ? 'Terminée' : !sale.stock ? 'Épuisé' : 'En vente'
-  if (sale.open && sale.stock) status.classList.add('available')
-
-  if (sale.reserved) stock.textContent = 'Tu as réservé cet article.'
-  else if (!sale.open) stock.textContent = 'Cette vente est terminée.'
-  else if (!sale.stock) stock.textContent = 'Aucun exemplaire disponible.'
-  else if (sale.stock === 1) stock.textContent = 'Dernier exemplaire'
-  else stock.textContent = sale.stock + ' exemplaires disponibles'
+  const rule = document.createElement('p')
+  function updateStock() {
+    rule.hidden = sale.reserved || !sale.stock || !sale.open
+    status.textContent = !sale.open ? 'Terminée' : !sale.stock ? 'Épuisé' : 'En vente'
+    status.classList.toggle('available', sale.open && sale.stock > 0)
+    if (!sale.open) stock.textContent = 'Cette vente est terminée.'
+    else if (!sale.stock) stock.textContent = 'Aucun exemplaire disponible.'
+    else if (sale.stock === 1) stock.textContent = 'Dernier exemplaire'
+    else stock.textContent = sale.stock + ' exemplaires disponibles'
+    if (sale.reserved) stock.textContent += ' · Article réservé'
+  }
 
   if (saleId) {
     document.title = sale.name + ' · Live Shopping'
@@ -56,17 +61,24 @@ function showSale(sale: Sale) {
     card.querySelector('h2')!.remove()
     action.remove()
     document.querySelector<HTMLElement>('#salon')!.dataset.saleId = sale.id
-    if (sale.open && sale.stock && !sale.reserved) {
-      const rule = document.createElement('p')
+    if (isClient && sale.open && sale.stock && !sale.reserved) {
       rule.textContent = 'Une seule réservation par compte pour cette vente.'
       info.append(rule)
     }
   } else {
+    updateStock()
     action.href = '/ventes/' + encodeURIComponent(sale.id)
     action.setAttribute('aria-label', 'Voir la vente du produit ' + sale.name)
   }
 
   list.append(card)
+  if (saleId) {
+    const reservation = document.querySelector<HTMLElement>('#reservation')!
+    reservation.hidden = false
+    info.append(reservation)
+    prepareReservation(sale, isClient, updateStock)
+    document.dispatchEvent(new CustomEvent('sale:ready', { detail: { saleId: sale.id } }))
+  }
 }
 
 async function loadSales() {
@@ -105,7 +117,7 @@ async function loadSales() {
       const available = sales.filter(sale => sale.open && sale.stock > 0).length
       count.textContent = available === 1 ? '1 vente ouverte' : available + ' ventes ouvertes'
     }
-    sales.forEach(showSale)
+    sales.forEach(sale => showSale(sale, user.role === 'USER'))
   } catch {
     message.textContent = 'Impossible de charger les ventes.'
     retry.hidden = false
@@ -113,4 +125,7 @@ async function loadSales() {
 }
 
 retry.onclick = loadSales
-window.addEventListener('pageshow', loadSales)
+window.addEventListener('pageshow', event => {
+  if (event.persisted) location.reload()
+  else loadSales()
+})

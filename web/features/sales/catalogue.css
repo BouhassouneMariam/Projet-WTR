@@ -114,3 +114,9 @@ article {
   .action { margin-top: 20px }
   h2, strong { font-size: 25px }
 }
+
+#reserve { width: 100%; justify-content: center }
+#reserve[hidden] { display: none }
+#reserve:disabled { background: #e8e4f4; color: #685c83; cursor: not-allowed }
+#feedback { font-size: 14px; margin: 12px 0 0 }
+#feedback:empty { display: none }

@@ -24,6 +24,7 @@ export function authServer(db: Database) {
     ['/ventes', asset('sales/index.html', 'text/html')],
     ['/catalogue.css', asset('sales/catalogue.css', 'text/css')],
     ['/catalogue.js', asset('sales/catalogue.ts', 'text/javascript')],
+    ['/reservation.ts', asset('sales/reservation.ts', 'text/javascript')],
     ['/casque.svg', asset('sales/casque.svg', 'image/svg+xml')],
     ['/clavier.svg', asset('sales/clavier.svg', 'image/svg+xml')],
   ])

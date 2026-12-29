@@ -53,10 +53,27 @@ Le rôle et l’identifiant proviennent de la base.
 
 Les routes `GET /api/sales` et `GET /api/sales/S1` utilisent le même jeton que
 `GET /api/users/me`. Les prix sont exprimés en centimes. Le champ `reserved` concerne
-uniquement le compte connecté. Le stock est lu au chargement de la page.
+uniquement le compte connecté. La fiche lit le stock au chargement puis écoute les mises à jour du salon.
 
 Le composant de discussion pourra utiliser `#salon` et son attribut `data-sale-id`
 dans la fiche de vente. La section reste masquée tant que le salon n’est pas branché.
+
+## Bouton de réservation
+
+La page émet `sale:ready` sur `document` avec `detail.saleId` dès que la fiche est prête.
+Après une entrée ou une reconnexion réussie, le module des salons lui transmet sa connexion Socket.IO.
+
+```ts
+document.dispatchEvent(new CustomEvent('room:ready', { detail: { saleId, socket } }))
+```
+
+Le bouton reste désactivé sans salon. La démo autonome de connexion et de catalogue
+ne lance pas le serveur de discussion. Pour le parcours complet, raccorder le gestionnaire
+`registerReservations` de la branche `feature/reservation-websocket` au même socket côté serveur.
+
+Tester avec deux clients sur S1. Le premier réserve le casque et reçoit la confirmation.
+Le second voit le stock épuisé. Recharger la page du premier compte pour vérifier que sa
+réservation est conservée. Sur S2, vérifier qu’une exclusion désactive le bouton.
 
 ## Tests
 
