@@ -10,3 +10,5 @@
 coverage.out
 *.log
 .ssh
+web/node_modules
+web/dist

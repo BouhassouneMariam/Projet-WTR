@@ -22,3 +22,7 @@ Thumbs.db
 
 # Local SSH host keys
 .ssh/
+
+# TypeScript frontend
+web/node_modules/
+web/dist/

@@ -23,7 +23,6 @@ services:
       - "127.0.0.1:8025:8025"
 
   server:
-    profiles: [app]
     build: .
     environment:
       POSTGRES_HOST: db
@@ -45,6 +44,15 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+
+  frontend:
+    build:
+      context: ./web
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      server:
+        condition: service_healthy
 
   init-admin:
     profiles: ["setup"]

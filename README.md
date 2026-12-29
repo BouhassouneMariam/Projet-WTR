@@ -12,10 +12,33 @@ Le lancement, les interfaces, les routes et les tests sont décrits dans
 Les conventions de code et d'architecture sont décrites dans
 [CONVENTIONS.md](CONVENTIONS.md).
 
+## Démarrer l'application
+
+Copiez `.env.example` vers `.env`, puis démarrez la base, ses migrations et
+catégories initiales, l'API Go et le front TypeScript :
+
+```sh
+docker compose up --build -d --wait
+```
+
+Ouvrez le front sur [http://localhost:3000](http://localhost:3000), l'API sur
+[http://localhost:8080](http://localhost:8080) et Mailpit sur
+[http://localhost:8025](http://localhost:8025). Le front relaie les requêtes
+`/api` vers l'API Go. Les ports du front, de l'API et de PostgreSQL peuvent
+être modifiés dans `.env`.
+
+Le front est dans `web/` : les routes sont déclarées dans `web/src/App.tsx` et
+les modules à compléter se trouvent dans `web/src/modules/` (authentification,
+catalogue, panier, commandes, paiement et administration).
+Pour lancer uniquement le serveur de développement du front, utilisez
+`npm --prefix web install`, puis `npm --prefix web run dev` ; ses requêtes API
+sont relayées vers `http://127.0.0.1:8080` par défaut.
+
 ## Base de données
 
-Copiez `.env.example` vers `.env` puis démarrez PostgreSQL et la boîte locale
-Mailpit avec Docker Compose.
+Les migrations SQL sont appliquées dans l'ordre et les catégories initiales
+sont chargées par PostgreSQL lors de la création du volume `postgres_data`.
+Pour démarrer uniquement PostgreSQL et Mailpit :
 
 ```sh
 docker compose up -d --wait db mailpit
@@ -121,6 +144,7 @@ docker compose down
 ## Prérequis
 
 - Go 1.27 ou supérieur
+- Node.js 22 ou supérieur et npm (pour développer le front hors Docker)
 - Docker Compose
 
 ## Lancer le point d'entrée historique

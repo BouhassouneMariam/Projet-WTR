@@ -1,5 +1,22 @@
 ecommerce/
 │
+├── web/
+│   ├── src/
+│   │   ├── modules/
+│   │   │   ├── auth/
+│   │   │   ├── catalog/
+│   │   │   ├── cart/
+│   │   │   ├── orders/
+│   │   │   ├── payments/
+│   │   │   └── admin/
+│   │   ├── App.tsx
+│   │   ├── main.tsx
+│   │   └── styles.css
+│   ├── Dockerfile
+│   ├── package.json
+│   ├── tsconfig.json
+│   └── vite.config.ts
+│
 ├── cmd/
 │   ├── server/
 │   │   └── main.go
@@ -70,8 +87,12 @@ ecommerce/
 │
 ├── docker-compose.yml
 ├── Dockerfile
+├── .env.example
 ├── go.mod
 ├── go.sum
 ├── Makefile
-├── .env.example
 └── README.md
+
+Docker Compose démarre PostgreSQL, applique les migrations et charge les
+données initiales lors de la création du volume, puis démarre l'API Go et le
+front TypeScript. Les modules du front sont des emplacements prêts à compléter.
