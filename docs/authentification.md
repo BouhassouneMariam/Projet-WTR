@@ -18,7 +18,9 @@ Les sessions disparaissent à l’arrêt du serveur.
 | Admin (A1) | admin@example.test | Admin-WTR-2026 |
 
 Pour tester les rôles, ouvrir deux onglets et connecter un compte différent dans chacun.
-Recharger la page puis déconnecter un seul compte.
+Après connexion, le catalogue s’ouvre sur `/ventes`. Cliquer sur une vente pour ouvrir
+sa fiche ou sur le nom du compte pour se déconnecter. Le lien « Voir les ventes »
+permet de revenir au catalogue depuis le compte.
 
 ## PostgreSQL
 
@@ -47,8 +49,17 @@ Brancher `authRoutes(auth)` sur les trois routes avant le middleware JSON.
 Pour le flux SSE, appeler `await auth.getSession(req)` et refuser une session nulle.
 Le rôle et l’identifiant proviennent de la base.
 
+## Catalogue
+
+Les routes `GET /api/sales` et `GET /api/sales/S1` utilisent le même jeton que
+`GET /api/users/me`. Les prix sont exprimés en centimes. Le champ `reserved` concerne
+uniquement le compte connecté. Le stock est lu au chargement de la page.
+
+Le composant de discussion pourra utiliser `#salon` et son attribut `data-sale-id`
+dans la fiche de vente. La section reste masquée tant que le salon n’est pas branché.
+
 ## Tests
 
 ```sh
-node --test api/modules/auth/tests/auth.test.ts
+node --test api/modules/auth/tests/*.test.ts
 ```

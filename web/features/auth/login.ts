@@ -41,7 +41,7 @@ form.onsubmit = async event => {
     form.reset()
     password.type = 'password'
     toggle.textContent = 'Afficher'
-    showAccount(data.user)
+    location.replace('/ventes')
   } catch {
     error.textContent = 'Connexion impossible. Réessaie dans un instant.'
   } finally {

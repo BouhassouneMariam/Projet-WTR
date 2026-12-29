@@ -1,39 +1,6 @@
 import assert from 'node:assert/strict'
-import { createServer } from 'node:http'
-import { once } from 'node:events'
-import { test, type TestContext } from 'node:test'
-import { createAuth } from '../auth.ts'
-import { authRoutes } from '../http.ts'
-import { testDatabase } from './database.ts'
-
-async function setup(t: TestContext) {
-  const database = testDatabase()
-  const server = createServer(authRoutes(createAuth(database)))
-  t.after(() => {
-    server.close()
-    database.db.close()
-  })
-
-  server.listen(0, '127.0.0.1')
-  await once(server, 'listening')
-  const address = server.address()
-  assert.ok(address && typeof address !== 'string')
-  const url = 'http://127.0.0.1:' + address.port
-
-  function login(email: string, password: string) {
-    return fetch(url + '/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, role: 'ADMIN' }),
-    })
-  }
-
-  function me(token: string) {
-    return fetch(url + '/api/users/me', { headers: { Authorization: 'Bearer ' + token } })
-  }
-
-  return { db: database.db, url, login, me }
-}
+import { test } from 'node:test'
+import { setup } from './setup.ts'
 
 test('Les trois comptes gardent leur rôle en base', async t => {
   const { login, me } = await setup(t)

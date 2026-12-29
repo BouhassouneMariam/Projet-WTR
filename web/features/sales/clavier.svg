@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 280">
+  <defs>
+    <rect id="key" width="20" height="18" rx="4" fill="#fffdf5" stroke="#211938" stroke-width="2.4"/>
+    <g id="keys">
+      <use href="#key"/><use href="#key" x="25"/><use href="#key" x="50"/>
+      <use href="#key" x="75"/><use href="#key" x="100"/><use href="#key" x="125"/>
+    </g>
+  </defs>
+  <ellipse cx="220" cy="243" rx="146" ry="12" fill="#efbf67"/>
+  <g stroke="#211938" stroke-linejoin="round" stroke-width="4">
+    <g transform="translate(46 116) rotate(-13) skewX(9)">
+      <rect y="12" width="327" height="139" rx="15" fill="#b397ec"/>
+      <path d="M1 122v16q0 13 14 13h293q19 0 19-16v-14" fill="#8769fc"/>
+      <rect width="327" height="139" rx="15" fill="#f3edff"/>
+      <path d="M16 132h294" stroke="#cbbaff" stroke-width="5"/>
+      <g transform="translate(15 14)" stroke-width="2.4">
+        <rect width="20" height="18" rx="4" fill="#8769fc"/>
+        <use href="#keys" x="25"/><use href="#key" x="175"/><use href="#key" x="200"/><use href="#key" x="225"/>
+        <rect x="250" width="45" height="18" rx="4" fill="#b7a0fc"/>
+        <g transform="translate(0 23)">
+          <rect width="33" height="18" rx="4" fill="#c5b7ff"/>
+          <use href="#keys" x="38"/><use href="#key" x="188"/><use href="#key" x="213"/><use href="#key" x="238"/>
+          <rect x="263" width="32" height="18" rx="4" fill="#fffdf5"/>
+        </g>
+        <g transform="translate(0 46)">
+          <rect width="42" height="18" rx="4" fill="#c5b7ff"/>
+          <use href="#keys" x="47"/><use href="#key" x="197"/><use href="#key" x="222"/>
+          <rect x="247" width="48" height="18" rx="4" fill="#8769fc"/>
+          <path d="M279 5v6h-15m4-4-4 4 4 4" fill="none"/>
+        </g>
+        <g transform="translate(0 69)">
+          <rect width="53" height="18" rx="4" fill="#fffdf5"/>
+          <use href="#keys" x="58"/><use href="#key" x="208"/>
+          <rect x="233" width="62" height="18" rx="4" fill="#b7a0fc"/>
+        </g>
+        <g transform="translate(0 92)">
+          <use href="#key"/><use href="#key" x="25"/><use href="#key" x="50"/>
+          <rect x="75" width="145" height="18" rx="5" fill="#ffcf54"/>
+          <use href="#key" x="225"/><use href="#key" x="250"/><use href="#key" x="275"/>
+        </g>
+      </g>
+    </g>
+    <path d="M157 22q0 20 20 20-20 0-20 20 0-20-20-20 20 0 20-20z" fill="white" stroke-width="3"/>
+    <path d="M388 74l18-9m-29-7 11-16m5 49 17 2" stroke-linecap="round"/>
+  </g>
+</svg>

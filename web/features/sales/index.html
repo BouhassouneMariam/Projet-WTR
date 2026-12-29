@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ventes flash · Live Shopping</title>
+  <link rel="stylesheet" href="/catalogue.css">
+  <script type="module" src="/catalogue.js"></script>
+</head>
+<body>
+  <header>
+    <nav aria-label="Navigation principale">
+      <a class="brand" href="/ventes"><span aria-hidden="true"></span>Live Shopping</a>
+      <a class="profile" href="/login" aria-label="Mon compte">
+        <span id="avatar"></span><span id="name">Mon compte</span>
+      </a>
+    </nav>
+  </header>
+  <main>
+    <a id="back" href="/ventes" hidden>← Toutes les ventes</a>
+    <div id="heading">
+      <h1>Ventes flash</h1>
+      <span id="count"></span>
+    </div>
+    <p id="message" role="status">Chargement des ventes…</p>
+    <button id="retry" hidden>Réessayer</button>
+    <div id="sales"></div>
+    <section id="salon" aria-label="Salon de la vente" hidden></section>
+  </main>
+  <template id="product">
+    <article>
+      <div class="visual">
+        <span class="status"></span>
+        <img alt="">
+      </div>
+      <div class="info">
+        <div class="line"><h2></h2><strong></strong></div>
+        <p class="stock"></p>
+        <a class="action">Voir la vente <span aria-hidden="true">→</span></a>
+      </div>
+    </article>
+  </template>
+</body>
+</html>

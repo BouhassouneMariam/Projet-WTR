@@ -3,28 +3,39 @@ import { readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
 import { createAuth, type Database } from './auth.ts'
 import { authRoutes } from './http.ts'
+import { catalogueRoutes } from '../sales/catalogue.ts'
+
+const web = new URL('../../../web/features/', import.meta.url)
+
+function asset(file: string, type: string) {
+  const source = readFileSync(new URL(file, web), 'utf8')
+  const body = file.endsWith('.ts') ? stripTypeScriptTypes(source) : source
+  return { type, body }
+}
 
 export function authServer(db: Database) {
-  const handle = authRoutes(createAuth(db))
-  const web = new URL('../../../web/features/auth/', import.meta.url)
-  const html = readFileSync(new URL('index.html', web))
-  const css = readFileSync(new URL('auth.css', web))
-  const js = stripTypeScriptTypes(readFileSync(new URL('login.ts', web), 'utf8'))
+  const auth = createAuth(db)
+  const handleAuth = authRoutes(auth)
+  const handleSales = catalogueRoutes(db, auth.getSession)
+  const files = new Map([
+    ['/login', asset('auth/index.html', 'text/html')],
+    ['/auth.css', asset('auth/auth.css', 'text/css')],
+    ['/login.js', asset('auth/login.ts', 'text/javascript')],
+    ['/ventes', asset('sales/index.html', 'text/html')],
+    ['/catalogue.css', asset('sales/catalogue.css', 'text/css')],
+    ['/catalogue.js', asset('sales/catalogue.ts', 'text/javascript')],
+    ['/casque.svg', asset('sales/casque.svg', 'image/svg+xml')],
+    ['/clavier.svg', asset('sales/clavier.svg', 'image/svg+xml')],
+  ])
 
   return createServer((req, res) => {
-    const path = req.url?.split('?')[0]
-    if (path === '/' || path === '/login') {
-      res.setHeader('Content-Type', 'text/html; charset=utf-8')
-      return res.end(html)
-    }
-    if (path === '/auth.css') {
-      res.setHeader('Content-Type', 'text/css')
-      return res.end(css)
-    }
-    if (path === '/login.js') {
-      res.setHeader('Content-Type', 'text/javascript; charset=utf-8')
-      return res.end(js)
-    }
-    return handle(req, res)
+    const path = req.url?.split('?')[0] ?? '/'
+    if (path === '/api/sales' || path.startsWith('/api/sales/')) return handleSales(req, res)
+
+    const page = path === '/' ? '/login' : path.startsWith('/ventes/') ? '/ventes' : path
+    const file = files.get(page)
+    if (!file) return handleAuth(req, res)
+    res.setHeader('Content-Type', file.type + '; charset=utf-8')
+    res.end(file.body)
   })
 }
