@@ -1,0 +1,54 @@
+# Connexion
+
+## Démo locale
+
+Depuis la racine du dépôt, avec Node.js 24
+
+```sh
+node api/modules/auth/tests/demo.ts
+```
+
+Ouvrir http://127.0.0.1:3103/login. La démonstration utilise SQLite en mémoire.
+Les sessions disparaissent à l’arrêt du serveur.
+
+| Compte | Adresse | Mot de passe local |
+| --- | --- | --- |
+| Léa (U1) | lea@example.test | Lea-WTR-2026 |
+| Sam (U2) | sam@example.test | Sam-WTR-2026 |
+| Admin (A1) | admin@example.test | Admin-WTR-2026 |
+
+Pour tester les rôles, ouvrir deux onglets et connecter un compte différent dans chacun.
+Recharger la page puis déconnecter un seul compte.
+
+## PostgreSQL
+
+Sur la base WTR, appliquer dans cet ordre les scripts de démonstration.
+
+1. `db/010_sales.sql`
+2. `db/011_sales_fixtures.sql`
+3. `db/012_auth.sql`
+4. `db/013_auth_fixtures.sql`
+
+Avec le paquet `pg` installé dans l’API et `DATABASE_URL` défini, lancer
+`node api/modules/auth/start.ts`. Les identifiants ci-dessus sont réservés aux tests.
+
+## API
+
+- `POST /api/auth/login` reçoit un JSON avec `email` et `password`. La réponse contient `access_token` et `user`.
+- `GET /api/users/me` renvoie `id`, `name` et `role` ou le statut 401 si la session est invalide.
+- `POST /api/auth/logout` révoque le jeton de la requête et renvoie le statut 204.
+
+Le navigateur conserve `access_token` dans le stockage de session de l’onglet.
+Envoyer `Authorization: Bearer <access_token>` pour les requêtes authentifiées.
+Chaque jeton est valable 24 heures.
+
+Dans l’API commune, initialiser `const auth = createAuth(pool)`.
+Brancher `authRoutes(auth)` sur les trois routes avant le middleware JSON.
+Pour le flux SSE, appeler `await auth.getSession(req)` et refuser une session nulle.
+Le rôle et l’identifiant proviennent de la base.
+
+## Tests
+
+```sh
+node --test api/modules/auth/tests/auth.test.ts
+```

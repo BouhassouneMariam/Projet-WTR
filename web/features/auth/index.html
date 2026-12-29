@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connexion · Live Shopping</title>
+  <link rel="stylesheet" href="/auth.css">
+  <script type="module" src="/login.js"></script>
+</head>
+<body>
+  <main>
+    <aside>
+      <div class="brand"><span aria-hidden="true"></span> Live Shopping</div>
+      <svg viewBox="0 0 400 320" aria-hidden="true">
+        <ellipse cx="204" cy="279" rx="131" ry="15" fill="#9381eb"/>
+        <g transform="rotate(-9 200 170)" stroke="#211938" stroke-width="5" stroke-linejoin="round">
+          <path d="M92 101h205l25 169H71z" fill="#ffcd55"/>
+          <path d="M297 101l-31 16 6 153h50z" fill="#ef9347"/>
+          <path d="M92 101h205l-31 16H76z" fill="#ffedb3"/>
+          <path d="M76 117h190l6 153H54z" fill="#ffe17c"/>
+          <path d="M134 125V88a45 45 0 0 1 90 0v37" fill="none" stroke-width="11" stroke-linecap="round"/>
+          <path d="M175 146l-49 57h35l-7 43 51-61h-34z" fill="#7150ee"/>
+        </g>
+        <path d="M326 44q0 35 33 35-33 0-33 35 0-35-33-35 33 0 33-35zM64 50q0 21 21 21-21 0-21 21 0-21-21-21 21 0 21-21z" fill="white" stroke="#211938" stroke-width="3"/>
+      </svg>
+      <h1>Les ventes flash,<br>en direct.</h1>
+    </aside>
+    <section>
+      <form id="login">
+        <h2>Connexion</h2>
+        <p>Identifie-toi pour rejoindre les ventes.</p>
+        <label for="email">Adresse e-mail</label>
+        <input id="email" type="email" autocomplete="username" placeholder="nom@exemple.fr" required maxlength="320">
+        <label for="password">Mot de passe</label>
+        <div class="password">
+          <input id="password" type="password" autocomplete="current-password" required maxlength="256">
+          <button type="button" id="toggle">Afficher</button>
+        </div>
+        <button class="primary" type="submit">Se connecter</button>
+      </form>
+      <div id="account" hidden>
+        <h2 id="welcome"></h2>
+        <p id="role"></p>
+        <button class="primary" id="logout">Se déconnecter</button>
+      </div>
+      <p role="alert" id="error"></p>
+    </section>
+  </main>
+</body>
+</html>
