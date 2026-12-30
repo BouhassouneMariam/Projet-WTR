@@ -1,0 +1,30 @@
+name: wtr-integration
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: wtr_test
+      POSTGRES_PASSWORD: local_test_only
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ../../db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "wtr_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  demo:
+    build:
+      context: ../..
+      dockerfile: tests/wtr/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      WTR_HOST: 0.0.0.0
+      DATABASE_URL: postgres://postgres:local_test_only@db:5432/wtr_test
+      WTR_TEST_DATABASE_URL: postgres://postgres:local_test_only@db:5432/wtr_test
+    ports:
+      - "127.0.0.1:3104:3104"

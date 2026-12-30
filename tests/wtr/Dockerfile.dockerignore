@@ -1,0 +1,6 @@
+*
+!api/modules
+!db
+!web/features
+**/node_modules
+**/.env*

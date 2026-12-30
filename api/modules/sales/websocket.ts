@@ -23,7 +23,11 @@ type Options = {
 }
 
 export function registerReservations(socket: Socket, options: Options) {
-  socket.on('sale:reserve', async (data, reply) => {
+  socket.on('sale:reserve', createReservationHandler(socket.id, options))
+}
+
+export function createReservationHandler(socketId: string, options: Options) {
+  return async (data: unknown, reply: Reply) => {
     if (typeof reply !== 'function') return
     const input = data && typeof data === 'object' ? data : {}
     const requestId = 'requestId' in input && typeof input.requestId === 'string' ? input.requestId : ''
@@ -39,7 +43,7 @@ export function registerReservations(socket: Socket, options: Options) {
       if (!session) {
         return reply({ ok: false, requestId, code: 'FORBIDDEN', message: 'Reconnecte-toi pour réserver.' })
       }
-      result = await options.sales.reserve(session, socket.id, saleId)
+      result = await options.sales.reserve(session, socketId, saleId)
     } catch {
       return reply({ ok: false, requestId, code: 'SERVER_ERROR', message: 'Réservation impossible pour le moment.' })
     }
@@ -53,5 +57,5 @@ export function registerReservations(socket: Socket, options: Options) {
     options.publish('reservation.created', {
       eventId: result.reservationId, saleId, userId: session.id, stock: result.stock,
     })
-  })
+  }
 }

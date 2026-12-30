@@ -1,8 +1,13 @@
-# Images et reprise de la discussion
+# Démo des ventes en temps réel
 
-## Démo locale
+La démo réunit la connexion, les fiches produits, la réservation, le stock en direct,
+les images et la reprise de la discussion. Elle utilise un salon de test.
+La modération des salons et les notifications SSE restent à brancher dans l’application commune.
+Le serveur signale chaque réservation réussie par un événement interne `reservation.created`.
 
-Utiliser Node.js 24 et lancer ces commandes depuis la racine du dépôt.
+## Démarrer avec SQLite
+
+Avec Node.js 24, lancer ces commandes depuis la racine du dépôt.
 
 ```sh
 npm --prefix api/modules/bonus install
@@ -10,21 +15,42 @@ npm --prefix api/modules/bonus test
 npm --prefix api/modules/bonus run demo
 ```
 
-Ouvrir http://127.0.0.1:3104/login dans deux navigateurs.
-La base SQLite est temporaire. Elle disparaît à l’arrêt du serveur.
-Le salon de cette démo sert uniquement à tester les deux bonus. Les réservations
-et la modération seront raccordées dans l’application commune.
+Sans variable `DATABASE_URL`, la base SQLite est en mémoire. Un redémarrage
+réinitialise le stock et la discussion. Le test propre à PostgreSQL est ignoré
+si `WTR_TEST_DATABASE_URL` est absente.
 
-| Navigateur | Compte local | Mot de passe local |
+## Démarrer avec PostgreSQL
+
+Arrêter la démo locale pour libérer le port 3104. Depuis la racine du dépôt, lancer
+
+```sh
+docker compose -f tests/wtr/compose.yaml up --build -d
+docker compose -f tests/wtr/compose.yaml exec demo npm --prefix api/modules/bonus test
+```
+
+La base de la démo charge les scripts SQL du dossier `db`. Les tests de réservation
+et les trois scénarios WebSocket utilisent des schémas temporaires séparés.
+Pour arrêter les deux conteneurs et effacer la base temporaire, exécuter
+`docker compose -f tests/wtr/compose.yaml down`.
+
+## Vérifier le parcours
+
+Ouvrir [la page de connexion](http://127.0.0.1:3104/login) dans deux fenêtres,
+une normale et une privée.
+
+| Fenêtre | Compte local | Mot de passe local |
 | --- | --- | --- |
 | A | lea@example.test | Lea-WTR-2026 |
 | B | sam@example.test | Sam-WTR-2026 |
+| Admin | admin@example.test | Admin-WTR-2026 |
 
-1. Ouvrir la vente du casque dans les deux navigateurs. Vérifier la mention « Connecté ».
-2. Envoyer une image depuis A. Vérifier son affichage dans les deux fenêtres. Dans Réseau, ouvrir les messages de la connexion WebSocket pour voir la trame binaire. Aucun fichier ne passe par une requête HTTP séparée.
-3. Couper la connexion du navigateur B. Attendre la mention « Reconnexion… ». Garder A connecté et envoyer deux textes séparés par une image.
+1. Ouvrir la vente du casque dans les deux fenêtres. Vérifier la mention « Connecté ».
+2. Envoyer une image depuis A et vérifier son affichage dans les deux fenêtres. Dans les outils de développement, ouvrir Réseau puis les messages WebSocket pour voir la trame binaire.
+3. Couper la connexion de B. Attendre la mention « Reconnexion… » et envoyer depuis A deux textes séparés par une image.
 4. Rétablir la connexion de B sans recharger la page. Vérifier les trois messages dans l’ordre et en un seul exemplaire.
-5. Ouvrir la vente du clavier dans un autre onglet et vérifier que les messages du casque n’y apparaissent pas.
+5. Cliquer sur « Réserver » dans les deux fenêtres pour le dernier casque. Un seul compte reçoit la confirmation. Le stock passe à zéro dans les deux fenêtres. Recharger la page pour vérifier que seul le gagnant voit « Article réservé ».
+6. Ouvrir la vente du clavier. Les trois exemplaires restent disponibles et les messages du casque ne sont pas visibles.
+7. Se connecter avec le compte admin sur le clavier. Le bouton de réservation doit rester masqué.
 
 ## Raccordement aux salons
 

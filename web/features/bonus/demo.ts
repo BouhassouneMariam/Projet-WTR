@@ -13,7 +13,6 @@ document.addEventListener('sale:ready', event => {
   const { saleId } = (event as CustomEvent<{ saleId: string }>).detail
   const room = document.querySelector<HTMLElement>('#salon')!
   room.hidden = false
-  document.querySelector<HTMLElement>('#reservation')!.hidden = true
   room.innerHTML = `
     <div class="line"><h2>Discussion</h2><span role="status"></span></div>
     <ol aria-live="polite"></ol>
@@ -73,7 +72,7 @@ document.addEventListener('sale:ready', event => {
     event.preventDefault()
     if (input.disabled || !input.value.trim()) return
     error.textContent = ''
-    socket.send(input.value.trim())
+    socket.send(JSON.stringify({ type: 'chat:send', text: input.value.trim() }))
     input.value = ''
   }
 
@@ -82,6 +81,7 @@ document.addEventListener('sale:ready', event => {
     setStatus('Connexion…', false)
     const url = new URL('/demo/room', location.href)
     url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+    let stock = Infinity
     socket = new WebSocket(url)
     socket.onopen = () => {
       socket.send(JSON.stringify({ ...history.resume(), token: sessionStorage.getItem('access_token') }))
@@ -89,8 +89,11 @@ document.addEventListener('sale:ready', event => {
     socket.onmessage = event => {
       const frame = JSON.parse(event.data)
       if (frame.type === 'message') history.receive(frame.message)
+      if (frame.type === 'sale:stock' && frame.saleId === saleId) stock = Math.min(stock, frame.stock)
       if (frame.type === 'ready') {
+        frame.stock = Math.min(stock, frame.stock)
         history.ready()
+        document.dispatchEvent(new CustomEvent('room:ready', { detail: { socket, saleId, state: frame } }))
         delay = 500
         setStatus('Connecté', true)
       }
