@@ -101,11 +101,13 @@ test('Dernier casque : une réservation, deux stocks actualisés et une notifica
   }
   assert.equal(events.length, 1)
   assert.equal(events[0].userId, a.ok ? 'U1' : 'U2')
-  const result = await db.query<{ stock: number; total: string | number }>(
-    'SELECT stock, (SELECT count(*) FROM reservations) AS total FROM sales WHERE business_id = $1', ['S1'],
-  )
-  assert.equal(Number(result.rows[0].total), 1)
-  assert.equal(result.rows[0].stock, 0)
+  const sql = await readFile(new URL('../../sales/tests/stock.sql', import.meta.url), 'utf8')
+  const { rows } = await db.query(sql, [])
+  assert.deepEqual(rows.map(row => ({ ...row })), [
+    { vente: 'S1', stock: 0, reservations: 1, clients: a.ok ? 'U1' : 'U2' },
+    { vente: 'S2', stock: 3, reservations: 0, clients: null },
+  ])
+  t.diagnostic(JSON.stringify(rows))
   assert.equal(other.frames.length, 0)
   const winner = await connect(a.ok ? 'Lea' : 'Sam')
   assert.equal(winner.ready.reserved, true)

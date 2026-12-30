@@ -38,6 +38,14 @@ test('PostgreSQL — réservations en concurrence et annulation', {
     assert.equal((await sales.getSale('S1'))?.stock, 0)
   })
 
+  await t.test('La base interdit un stock négatif et une seconde réservation', async () => {
+    await assert.rejects(pool.query("UPDATE sales SET stock = -1 WHERE business_id = 'S1'"), { code: '23514' })
+    await assert.rejects(pool.query(
+      "INSERT INTO reservations (sale_id, user_id) SELECT sale_id, user_id FROM reservations WHERE sale_id = 'S1'",
+    ), { code: '23505' })
+    assert.equal((await sales.getSale('S1'))?.stock, 0)
+  })
+
   await t.test('Un échec de clé étrangère annule la diminution du stock', async () => {
     await assert.rejects(sales.reserve('S2', 'inconnu'), { code: '23503' })
     assert.equal((await sales.getSale('S2'))?.stock, 3)
