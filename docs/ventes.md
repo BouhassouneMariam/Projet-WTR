@@ -11,7 +11,7 @@ Depuis la racine, avec Docker Compose, lancer
 
 ```sh
 docker compose -f tests/wtr/compose.yaml up --build -d
-docker compose -f tests/wtr/compose.yaml exec demo npm --prefix api/modules/bonus test
+docker compose -f tests/wtr/compose.yaml exec demo npm test
 ```
 
 Ouvrir [la connexion](http://127.0.0.1:3104/login) dans deux navigateurs.

@@ -10,10 +10,15 @@ Le serveur signale chaque réservation réussie par un événement interne `rese
 Avec Node.js 24, lancer ces commandes depuis la racine du dépôt.
 
 ```sh
-npm --prefix api/modules/bonus install
-npm --prefix api/modules/bonus test
-npm --prefix api/modules/bonus run demo
+npm --prefix api ci
+npm --prefix api run check
+npm --prefix api test
+npm --prefix api run demo
 ```
+
+Les modules de connexion, de vente et de discussion utilisent les dépendances communes
+du dossier `api`. Une seule installation suffit. Avec une base de test PostgreSQL
+accessible, définir `WTR_TEST_DATABASE_URL` avant de lancer `npm --prefix api test`.
 
 Sans variable `DATABASE_URL`, la base SQLite est en mémoire. Un redémarrage
 réinitialise le stock et la discussion. Le test propre à PostgreSQL est ignoré
@@ -25,7 +30,7 @@ Arrêter la démo locale pour libérer le port 3104. Depuis la racine du dépôt
 
 ```sh
 docker compose -f tests/wtr/compose.yaml up --build -d
-docker compose -f tests/wtr/compose.yaml exec demo npm --prefix api/modules/bonus test
+docker compose -f tests/wtr/compose.yaml exec demo npm test
 ```
 
 La base de la démo charge les scripts SQL du dossier `db`. Les tests de réservation

@@ -31,7 +31,7 @@ Sur la base WTR, appliquer dans cet ordre les scripts de démonstration.
 3. `db/012_auth.sql`
 4. `db/013_auth_fixtures.sql`
 
-Avec le paquet `pg` installé dans l’API et `DATABASE_URL` défini, lancer
+Après `npm --prefix api ci`, définir `DATABASE_URL` puis lancer
 `node api/modules/auth/start.ts`. Les identifiants ci-dessus sont réservés aux tests.
 
 ## API

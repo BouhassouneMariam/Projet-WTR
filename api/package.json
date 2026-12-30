@@ -1,0 +1,23 @@
+{
+  "name": "wtr-api",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test \"modules/*/tests/*.test.ts\"",
+    "demo": "node modules/bonus/tests/demo.ts",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pg": "^8.13.1",
+    "sharp": "0.35.5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.0.0",
+    "faye-websocket": "0.11.4",
+    "typescript": "~5.9.3"
+  }
+}

@@ -1,5 +1,5 @@
 *
-!api/modules
+!api
 !db
 !web/features
 **/node_modules
