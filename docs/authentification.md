@@ -64,12 +64,15 @@ La page émet `sale:ready` sur `document` avec `detail.saleId` dès que la fiche
 Après une entrée ou une reconnexion réussie, le module des salons lui transmet sa connexion Socket.IO.
 
 ```ts
-document.dispatchEvent(new CustomEvent('room:ready', { detail: { saleId, socket } }))
+document.dispatchEvent(new CustomEvent('room:ready', {
+  detail: { saleId, socket, state: { stock, open, reserved } }
+}))
 ```
 
 Le bouton reste désactivé sans salon. La démo autonome de connexion et de catalogue
-ne lance pas le serveur de discussion. Pour le parcours complet, raccorder le gestionnaire
-`registerReservations` de la branche `feature/reservation-websocket` au même socket côté serveur.
+ne lance pas le serveur de discussion. Pour tester la réservation, utiliser [la démo des ventes](ventes.md).
+Dans le salon commun, raccorder le gestionnaire `registerReservations` au même socket côté serveur.
+Le champ `reserved` ne concerne que le compte qui rejoint le salon.
 
 Tester avec deux clients sur S1. Le premier réserve le casque et reçoit la confirmation.
 Le second voit le stock épuisé. Recharger la page du premier compte pour vérifier que sa
