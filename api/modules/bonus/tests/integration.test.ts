@@ -127,6 +127,33 @@ test('Un salon différent, le rôle admin et une session révoquée sont refusé
   assert.equal(events.length, 0)
 })
 
+test('Deux envois simultanés restent dans le même ordre pour tous les membres', async t => {
+  const { connect, db } = await setup(t)
+  const [lea, sam, admin] = await Promise.all([connect('Lea'), connect('Sam'), connect('Admin')])
+  const clients = [lea, sam, admin]
+  for (let i = 0; i < 12; i++) {
+    lea.socket.send(JSON.stringify({ type: 'chat:send', text: 'Léa ' + i }))
+    sam.socket.send(JSON.stringify({ type: 'chat:send', text: 'Sam ' + i }))
+  }
+
+  const received = await Promise.all(clients.map(async client => {
+    const ids: number[] = []
+    for (let i = 0; i < 24; i++) {
+      const frame = await client.read('message')
+      ids.push((frame.message as { id: number }).id)
+    }
+    return ids
+  }))
+  const { rows } = await db.query<{ id: number | string }>(
+    'SELECT id FROM room_history WHERE sale_id = $1 ORDER BY id', ['S1'],
+  )
+  const expected = rows.map(row => Number(row.id))
+  assert.equal(expected.length, 24)
+  for (const ids of received) assert.deepEqual(ids, expected)
+  const back = await connect('Sam', 'S1', expected[11])
+  assert.deepEqual(back.frames.map(frame => (frame.message as { id: number }).id), expected.slice(12))
+})
+
 test('Une coupure conserve la discussion et le nouveau stock', async t => {
   const { connect } = await setup(t)
   const lea = await connect('Lea', 'S2')

@@ -42,8 +42,12 @@ export function integrationServer(database: Database, store: SalesStore) {
     }
 
     async function deliver(frame: string) {
-      if (await canRead()) socket.send(frame)
-      else socket.close(4003, 'Accès refusé')
+      try {
+        if (await canRead()) socket.send(frame)
+        else socket.close(4003, 'Accès refusé')
+      } catch {
+        socket.close()
+      }
     }
 
     const reserve = createReservationHandler(id, {
@@ -57,11 +61,13 @@ export function integrationServer(database: Database, store: SalesStore) {
       },
     })
 
-    async function publish(content: string | Buffer) {
+    async function getAuthor() {
       const user = await auth.getSession(req)
-      if (!ready || !user || !member()) throw new Error('Salon inaccessible.')
-      const message = await history.save(saleId, user, content)
-      await broadcast(saleId, { type: 'message', message })
+      return ready && member() ? user : null
+    }
+
+    function publish(content: string | Buffer) {
+      return history.publish(saleId, getAuthor, content, message => broadcast(saleId, { type: 'message', message }))
     }
 
     socket.on('close', () => {

@@ -63,8 +63,11 @@ réutiliser la connexion du salon. Le serveur de démo ne doit pas tourner en pr
   uniquement dans le salon. Les fichiers JPEG, PNG et WebP sont limités à 768 Ko.
   Le serveur décode les images et les convertit en WebP avec une dimension maximale de 1 280 px.
 - **Historique.** Appliquer `db/014_room_history.sql` après la création des comptes et
-  des ventes. Appeler `createHistory(db).save` pour chaque message public avant sa
-  diffusion. Le message porte un identifiant unique. Garder les messages privés hors de cet historique.
+  des ventes. Créer une seule instance de `createHistory(db)` pour le serveur.
+  Appeler `history.publish(saleId, getAuthor, contenu, broadcast)` pour les textes et les images.
+  Chaque salon attend la fin de la diffusion avant d’enregistrer le message suivant.
+  `getAuthor` vérifie la session et la présence au moment de l’envoi.
+  Garder les messages privés hors de cet historique.
 - **Reconnexion.** Créer une instance de `roomRecovery` par salon rejoint. À chaque
   reconnexion, envoyer le résultat de `resume()` pour chacun de ces salons.
   Vérifier la session et les exclusions avant de réinscrire la connexion, puis

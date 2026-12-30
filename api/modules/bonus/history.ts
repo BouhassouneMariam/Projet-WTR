@@ -1,5 +1,7 @@
 import type { Database } from '../auth/auth.ts'
 
+type Author = { id: string; name: string }
+
 type Message = {
   id: number
   saleId: string
@@ -10,7 +12,9 @@ type Message = {
 }
 
 export function createHistory(db: Database) {
-  async function save(saleId: string, user: { id: string; name: string }, content: string | Buffer) {
+  const queues = new Map<string, Promise<void>>()
+
+  async function save(saleId: string, user: Author, content: string | Buffer) {
     const kind = typeof content === 'string' ? 'text' : 'image'
     const body = typeof content === 'string' ? content.trim() : content.toString('base64')
     if (!body || (kind === 'text' && body.length > 500)) throw new Error('Message invalide.')
@@ -23,6 +27,29 @@ export function createHistory(db: Database) {
       id: Number(result.rows[0].id), saleId, userId: user.id, author: user.name, kind, body,
     }
     return message
+  }
+
+  async function publish(
+    saleId: string,
+    getAuthor: () => Promise<Author | null>,
+    content: string | Buffer,
+    broadcast: (message: Message) => Promise<void>,
+  ) {
+    async function send() {
+      const user = await getAuthor()
+      if (!user) throw new Error('Salon inaccessible.')
+      const message = await save(saleId, user, content)
+      await broadcast(message)
+    }
+
+    const previous = queues.get(saleId) ?? Promise.resolve()
+    const current = previous.then(send, send)
+    queues.set(saleId, current)
+    try {
+      await current
+    } finally {
+      if (queues.get(saleId) === current) queues.delete(saleId)
+    }
   }
 
   async function replay(saleId: string, after: number, canRead: () => Promise<boolean>, send: (msg: Message) => void) {
@@ -44,5 +71,5 @@ export function createHistory(db: Database) {
     }
   }
 
-  return { save, replay }
+  return { save, publish, replay }
 }

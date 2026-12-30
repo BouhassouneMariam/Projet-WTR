@@ -39,6 +39,26 @@ test('Reprise de deux salons avec des positions différentes, sans doublons', as
   assert.deepEqual(seen, [1, 2, 3, 4, 5])
 })
 
+test('Un salon lent ou un envoi refusé ne bloque pas les autres messages', async t => {
+  const history = setup(t)
+  const seen: string[] = []
+  const author = async () => lea
+  const send = async (message: { body: string }) => { seen.push(message.body) }
+  let release!: () => void
+  const wait = new Promise<void>(resolve => { release = resolve })
+  const first = history.publish('S1', author, 'premier', async message => {
+    await wait
+    await send(message)
+  })
+  const denied = history.publish('S1', async () => null, 'refusé', send)
+  const last = history.publish('S1', author, 'dernier', send)
+  await history.publish('S2', author, 'autre salon', send)
+  assert.deepEqual(seen, ['autre salon'])
+  release()
+  await Promise.all([first, assert.rejects(denied, /inaccessible/), last])
+  assert.deepEqual(seen, ['autre salon', 'premier', 'dernier'])
+})
+
 test('Un historique de plusieurs pages conserve les images et les textes', async t => {
   const history = setup(t)
   for (let i = 0; i < 21; i++) await history.save('S1', lea, 'message ' + i)
