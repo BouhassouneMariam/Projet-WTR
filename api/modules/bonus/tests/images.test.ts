@@ -1,14 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createRequire } from 'node:module'
+import sharp from 'sharp'
 import { sendImage } from '../images.ts'
-
-const sharp: typeof import('sharp') = createRequire(import.meta.url)('sharp')
 
 function setup() {
   const sent: { saleId: string; image: Buffer }[] = []
   const options = {
-    canAct: (saleId: string) => saleId === 'S1',
+    canAct: (saleId: string): boolean => saleId === 'S1',
     async publish(saleId: string, image: Buffer) {
       sent.push({ saleId, image })
     },

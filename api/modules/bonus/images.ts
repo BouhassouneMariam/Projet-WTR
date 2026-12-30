@@ -1,6 +1,5 @@
-import { createRequire } from 'node:module'
+import sharp from 'sharp'
 
-const sharp: typeof import('sharp') = createRequire(import.meta.url)('sharp')
 const maxBytes = 768 * 1024
 
 type Options = {
