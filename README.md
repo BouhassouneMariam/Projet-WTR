@@ -96,6 +96,12 @@ Les routes privées attendent `Authorization: Bearer <jeton>`.
 - `GET /api/announcements` et le flux SSE `GET /api/events`
 - Routes d'administration sous `/api/admin`
 
+`GET /api/admin/dashboard` est réservé aux administrateurs et retourne le
+nombre de comptes uniques ayant un flux SSE ouvert. Les mises à jour sont
+diffusées en direct aux seuls administrateurs connectés. Les statistiques par
+salon ne sont pas disponibles tant que le modèle et les événements de salons
+ne sont pas intégrés.
+
 Les migrations sont partagées par l'API TypeScript et la configuration Docker.
 Les mots de passe utilisent PBKDF2-SHA256 et les jetons ne sont enregistrés
 qu'avec leur empreinte. Le paiement est simulé ; aucune donnée de carte n'est

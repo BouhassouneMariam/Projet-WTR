@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   addEventSubscriber,
+  closeEventSubscribersForUser,
+  getDashboardStats,
   notifyAccountExcluded,
   notifyReservationAccepted,
   publishAnnouncement,
@@ -15,6 +17,11 @@ class TestResponse {
   write(chunk: string) {
     this.chunks.push(chunk);
     return true;
+  }
+
+  end() {
+    this.destroyed = true;
+    this.emit("close");
   }
 
   on(event: "close", listener: () => void) {
@@ -57,4 +64,56 @@ test("announcements reach every tab while account alerts stay private", () => {
   firstUserTab.emit("close");
   secondUserTab.emit("close");
   otherUserTab.emit("close");
+});
+
+test("dashboard counts unique SSE accounts and limits updates to administrators", () => {
+  const initialCount = getDashboardStats().online_accounts;
+  const adminTab = new TestResponse();
+  const firstUserTab = new TestResponse();
+  const secondUserTab = new TestResponse();
+  const otherUserTab = new TestResponse();
+
+  addEventSubscriber(adminTab, "dashboard-admin", true);
+  addEventSubscriber(firstUserTab, "dashboard-user-1");
+  addEventSubscriber(secondUserTab, "dashboard-user-1");
+  const updatesAfterSecondTab = adminTab.chunks.length;
+  addEventSubscriber(otherUserTab, "dashboard-user-2");
+
+  assert.equal(getDashboardStats().online_accounts, initialCount + 3);
+  assert.equal(adminTab.chunks.length, updatesAfterSecondTab + 1);
+  assert.ok(adminTab.chunks.at(-1)!.includes(`"online_accounts":${initialCount + 3}`));
+  assert.equal(firstUserTab.chunks.length, 0);
+  assert.equal(secondUserTab.chunks.length, 0);
+  assert.equal(otherUserTab.chunks.length, 0);
+
+  firstUserTab.emit("close");
+  assert.equal(getDashboardStats().online_accounts, initialCount + 3);
+  assert.equal(adminTab.chunks.length, updatesAfterSecondTab + 1);
+
+  secondUserTab.emit("close");
+  assert.equal(getDashboardStats().online_accounts, initialCount + 2);
+  assert.ok(adminTab.chunks.at(-1)!.includes(`"online_accounts":${initialCount + 2}`));
+
+  adminTab.emit("close");
+  otherUserTab.emit("close");
+  assert.equal(getDashboardStats().online_accounts, initialCount);
+});
+
+test("revoked users lose their SSE dashboard subscription", () => {
+  const initialCount = getDashboardStats().online_accounts;
+  const adminTab = new TestResponse();
+  const customerTab = new TestResponse();
+  addEventSubscriber(adminTab, "revoked-admin", true);
+  addEventSubscriber(customerTab, "revoked-customer");
+
+  closeEventSubscribersForUser("revoked-admin");
+  assert.equal(adminTab.destroyed, true);
+  assert.equal(getDashboardStats().online_accounts, initialCount + 1);
+  const updateCount = adminTab.chunks.length;
+  addEventSubscriber(new TestResponse(), "another-customer");
+  assert.equal(adminTab.chunks.length, updateCount);
+
+  closeEventSubscribersForUser("revoked-customer");
+  closeEventSubscribersForUser("another-customer");
+  assert.equal(getDashboardStats().online_accounts, initialCount);
 });

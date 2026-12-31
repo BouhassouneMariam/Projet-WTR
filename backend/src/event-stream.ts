@@ -3,12 +3,14 @@ import { randomUUID } from "node:crypto";
 type EventStreamResponse = {
   destroyed: boolean;
   write(chunk: string): boolean;
+  end(): unknown;
   on(event: "close", listener: () => void): unknown;
 };
 
 type Subscriber = {
   response: EventStreamResponse;
   userId: string;
+  isAdmin: boolean;
 };
 
 export type AccountAlert = {
@@ -22,18 +24,56 @@ export type AccountAlert = {
 
 const subscribers = new Set<Subscriber>();
 
+export type DashboardStats = {
+  online_accounts: number;
+};
+
+export function getDashboardStats(): DashboardStats {
+  return { online_accounts: new Set([...subscribers].map(({ userId }) => userId)).size };
+}
+
+function publishDashboardStats() {
+  const payload = `event: dashboard_stats\ndata: ${JSON.stringify(getDashboardStats())}\n\n`;
+  for (const subscriber of subscribers) {
+    if (subscriber.isAdmin) deliver(subscriber, payload);
+  }
+}
+
+function removeSubscriber(subscriber: Subscriber) {
+  const previousCount = getDashboardStats().online_accounts;
+  subscribers.delete(subscriber);
+  if (previousCount !== getDashboardStats().online_accounts) publishDashboardStats();
+}
+
 function deliver(subscriber: Subscriber, payload: string) {
   if (subscriber.response.destroyed) {
-    subscribers.delete(subscriber);
+    removeSubscriber(subscriber);
     return;
   }
   subscriber.response.write(payload);
 }
 
-export function addEventSubscriber(response: EventStreamResponse, userId: string) {
-  const subscriber = { response, userId };
+export function addEventSubscriber(response: EventStreamResponse, userId: string, isAdmin = false) {
+  const previousCount = getDashboardStats().online_accounts;
+  const subscriber = { response, userId, isAdmin };
   subscribers.add(subscriber);
-  response.on("close", () => subscribers.delete(subscriber));
+  response.on("close", () => removeSubscriber(subscriber));
+  if (previousCount !== getDashboardStats().online_accounts) {
+    publishDashboardStats();
+  } else if (isAdmin) {
+    deliver(
+      subscriber,
+      `event: dashboard_stats\ndata: ${JSON.stringify(getDashboardStats())}\n\n`,
+    );
+  }
+}
+
+export function closeEventSubscribersForUser(userId: string) {
+  const toClose = [...subscribers].filter((subscriber) => subscriber.userId === userId);
+  const previousCount = getDashboardStats().online_accounts;
+  for (const subscriber of toClose) subscribers.delete(subscriber);
+  if (previousCount !== getDashboardStats().online_accounts) publishDashboardStats();
+  for (const subscriber of toClose) subscriber.response.end();
 }
 
 export function publishAnnouncement(event: unknown) {

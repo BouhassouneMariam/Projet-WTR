@@ -5,6 +5,8 @@ import nodemailer from "nodemailer";
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
 import {
   addEventSubscriber,
+  closeEventSubscribersForUser,
+  getDashboardStats,
   notifyReservationAccepted,
   publishAnnouncement,
 } from "./event-stream.js";
@@ -304,7 +306,7 @@ app.get("/api/events", ...authenticated, (request: AuthRequest, response) => {
     "X-Accel-Buffering": "no",
   });
   response.write("event: ready\ndata: {}\n\n");
-  addEventSubscriber(response, request.account!.id);
+  addEventSubscriber(response, request.account!.id, request.account!.role === "admin");
   const keepalive = setInterval(() => {
     if (!response.destroyed) response.write(": keepalive\n\n");
   }, 20_000);
@@ -632,6 +634,10 @@ app.post("/api/admin/announcements", ...adminOnly, async (request: AuthRequest, 
   response.status(201).json(result.rows[0]);
 });
 
+app.get("/api/admin/dashboard", ...adminOnly, (_request, response) => {
+  response.json(getDashboardStats());
+});
+
 app.get("/api/admin/users", ...adminOnly, async (request, response) => {
   const role = typeof request.query.role === "string" ? request.query.role : null;
   const result = await pool.query<User & QueryResultRow>(
@@ -697,6 +703,7 @@ app.patch("/api/admin/users/:id", ...adminOnly, async (request: AuthRequest, res
       [request.account!.id, account.business_id, JSON.stringify({ email, role, is_confirmed: confirmed })],
     );
     await client.query("COMMIT");
+    closeEventSubscribersForUser(account.id);
     response.json(userDto(result.rows[0]!));
   } catch (error) {
     await client.query("ROLLBACK");
@@ -717,6 +724,7 @@ app.post("/api/admin/users/:id/confirm", ...adminOnly, async (request: AuthReque
     if (!account) throw new HttpError(404, "user not found");
     await client.query("UPDATE auth_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL", [account.id]);
     await client.query("COMMIT");
+    closeEventSubscribersForUser(account.id);
     response.json(userDto(account));
   } catch (error) {
     await client.query("ROLLBACK");
@@ -753,6 +761,7 @@ app.delete("/api/admin/users/:id", ...adminOnly, async (request: AuthRequest, re
       [request.account!.id, account.business_id],
     );
     await client.query("COMMIT");
+    closeEventSubscribersForUser(account.id);
     response.status(204).end();
   } catch (error) {
     await client.query("ROLLBACK");

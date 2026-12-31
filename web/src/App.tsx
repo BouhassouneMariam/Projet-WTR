@@ -25,6 +25,10 @@ type AccountAlert = {
   created_at: string;
 };
 
+type AdminDashboardStats = {
+  online_accounts: number;
+};
+
 const navigation = [
   { to: "/", label: "Accueil", end: true },
   { to: "/catalogue", label: "Catalogue" },
@@ -56,6 +60,13 @@ function isAccountAlert(value: unknown): value is AccountAlert {
     && typeof value.title === "string"
     && typeof value.message === "string"
     && typeof value.created_at === "string";
+}
+
+function isAdminDashboardStats(value: unknown): value is AdminDashboardStats {
+  return isRecord(value)
+    && typeof value.online_accounts === "number"
+    && Number.isSafeInteger(value.online_accounts)
+    && value.online_accounts >= 0;
 }
 
 async function responseError(response: Response) {
@@ -90,11 +101,13 @@ async function consumeEvents(
           .filter((line) => line.startsWith("data:"))
           .map((line) => line.slice(5).trimStart())
           .join("\n");
-        if (eventName === "message" && data) {
+        if (data) {
           const event: unknown = JSON.parse(data);
-          if (isAccountAlert(event)) {
+          if (eventName === "dashboard_stats" && isAdminDashboardStats(event)) {
+            window.dispatchEvent(new CustomEvent("wtr:admin-dashboard", { detail: event }));
+          } else if (eventName === "message" && isAccountAlert(event)) {
             onAlert(event);
-          } else if (isAnnouncement(event)) {
+          } else if (eventName === "message" && isAnnouncement(event)) {
             window.dispatchEvent(new CustomEvent("wtr:announcement", { detail: event }));
           }
         }
