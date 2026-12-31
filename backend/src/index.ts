@@ -629,7 +629,7 @@ app.get("/api/announcements", ...authenticated, async (_request, response) => {
 app.post("/api/admin/announcements", ...adminOnly, async (request: AuthRequest, response) => {
   const input = body(request);
   const title = text(input.title, "title", 120);
-  const content = text(input.content, "content");
+  const content = text(input.content, "content", 5000);
   const result = await pool.query(
     "INSERT INTO announcements (author_id, title, content) VALUES ($1, $2, $3) RETURNING id, title, content, created_at",
     [request.account!.id, title, content],
