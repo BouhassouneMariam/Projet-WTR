@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { accessTokenKey, authChangedEvent } from "../../auth";
 
 type Account = {
   role: string;
@@ -12,8 +13,6 @@ type Announcement = {
   created_at: string;
 };
 
-const tokenKey = "wtr_access_token";
-
 async function responseError(response: Response) {
   try {
     const body = (await response.json()) as { error?: string };
@@ -23,47 +22,12 @@ async function responseError(response: Response) {
   }
 }
 
-async function consumeEvents(
-  body: ReadableStream<Uint8Array>,
-  signal: AbortSignal,
-  onAnnouncement: (item: Announcement) => void,
-) {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  try {
-    while (!signal.aborted) {
-      const { value, done } = await reader.read();
-      if (done) return;
-      buffer += decoder.decode(value, { stream: true });
-      let boundary = buffer.indexOf("\n\n");
-      while (boundary !== -1) {
-        const frame = buffer.slice(0, boundary);
-        buffer = buffer.slice(boundary + 2);
-        const lines = frame.split(/\r?\n/);
-        const eventName = lines.find((line) => line.startsWith("event:"))?.slice(6).trim();
-        const data = lines
-          .filter((line) => line.startsWith("data:"))
-          .map((line) => line.slice(5).trimStart())
-          .join("\n");
-        if (eventName === "message" && data) {
-          const item = JSON.parse(data) as Announcement;
-          if (item.id) onAnnouncement(item);
-        }
-        boundary = buffer.indexOf("\n\n");
-      }
-    }
-  } finally {
-    reader.releaseLock();
-  }
-}
-
 type AnnouncementsModuleProps = {
   adminMode?: boolean;
 };
 
 export default function AnnouncementsModule({ adminMode = false }: AnnouncementsModuleProps) {
-  const [token, setToken] = useState(() => sessionStorage.getItem(tokenKey));
+  const [token, setToken] = useState(() => sessionStorage.getItem(accessTokenKey));
   const [account, setAccount] = useState<Account | null>(null);
   const [items, setItems] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState(false);
@@ -76,16 +40,6 @@ export default function AnnouncementsModule({ adminMode = false }: Announcements
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
-    if (!token) {
-      setAccount(null);
-      setItems([]);
-      setLoading(false);
-      return;
-    }
-
-    const controller = new AbortController();
-    let active = true;
-    const headers = { Authorization: `Bearer ${token}` };
     const addAnnouncement = (item: Announcement) => {
       setItems((current) =>
         [item, ...current.filter((existing) => existing.id !== item.id)]
@@ -93,11 +47,35 @@ export default function AnnouncementsModule({ adminMode = false }: Announcements
           .slice(0, 20),
       );
     };
+    const onAnnouncement = (event: Event) => {
+      const item = (event as CustomEvent<Announcement>).detail;
+      if (item?.id) addAnnouncement(item);
+    };
+    const onAuthChange = () => setToken(sessionStorage.getItem(accessTokenKey));
+    window.addEventListener("wtr:announcement", onAnnouncement);
+    window.addEventListener(authChangedEvent, onAuthChange);
+    return () => {
+      window.removeEventListener("wtr:announcement", onAnnouncement);
+      window.removeEventListener(authChangedEvent, onAuthChange);
+    };
+  }, []);
 
+  useEffect(() => {
+    if (!token) {
+      setAccount(null);
+      setItems([]);
+      setLoading(false);
+      setStatus("");
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+    const headers = { Authorization: `Bearer ${token}` };
     async function openFeed() {
       setLoading(true);
       setError("");
-      setStatus("Connexion au fil d’annonces…");
+      setStatus("Chargement des annonces…");
       try {
         const profileResponse = await fetch("/api/users/me", {
           headers,
@@ -105,35 +83,14 @@ export default function AnnouncementsModule({ adminMode = false }: Announcements
         });
         if (!profileResponse.ok) {
           if (profileResponse.status === 401) {
-            sessionStorage.removeItem(tokenKey);
+            sessionStorage.removeItem(accessTokenKey);
             setToken(null);
+            window.dispatchEvent(new Event(authChangedEvent));
           }
           throw new Error(await responseError(profileResponse));
         }
         const profile = (await profileResponse.json()) as Account;
         if (active) setAccount(profile);
-
-        const streamResponse = await fetch("/api/events", {
-          headers,
-          signal: controller.signal,
-        });
-        if (!streamResponse.ok || !streamResponse.body) {
-          throw new Error(await responseError(streamResponse));
-        }
-        if (active) setStatus("Fil en direct");
-        void consumeEvents(streamResponse.body, controller.signal, addAnnouncement)
-          .then(() => {
-            if (active && !controller.signal.aborted) {
-              setStatus("Connexion au fil en direct interrompue.");
-              setError("Le flux d’annonces a été fermé.");
-            }
-          })
-          .catch((cause: unknown) => {
-            if (active && !controller.signal.aborted) {
-              setStatus("Connexion au fil en direct interrompue.");
-              setError(cause instanceof Error ? cause.message : "Erreur de lecture du flux.");
-            }
-          });
 
         const announcementsResponse = await fetch("/api/announcements", {
           headers,
@@ -152,6 +109,7 @@ export default function AnnouncementsModule({ adminMode = false }: Announcements
               .slice(0, 20);
           });
           setLoading(false);
+          setStatus("Fil actualisé");
         }
       } catch (cause) {
         if (!active || controller.signal.aborted) return;
@@ -181,8 +139,9 @@ export default function AnnouncementsModule({ adminMode = false }: Announcements
       });
       if (!response.ok) throw new Error(await responseError(response));
       const result = (await response.json()) as { access_token: string };
-      sessionStorage.setItem(tokenKey, result.access_token);
+      sessionStorage.setItem(accessTokenKey, result.access_token);
       setToken(result.access_token);
+      window.dispatchEvent(new Event(authChangedEvent));
       setPassword("");
     } catch (cause) {
       setStatus("");
@@ -237,7 +196,8 @@ export default function AnnouncementsModule({ adminMode = false }: Announcements
         logoutError = cause instanceof Error ? cause.message : "Déconnexion impossible.";
       }
     }
-    sessionStorage.removeItem(tokenKey);
+    sessionStorage.removeItem(accessTokenKey);
+    window.dispatchEvent(new Event(authChangedEvent));
     setToken(null);
     setStatus("");
     setError(logoutError);

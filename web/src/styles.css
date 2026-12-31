@@ -291,6 +291,60 @@ main {
   color: #a3352c;
 }
 
+.event-stream-error {
+  position: fixed;
+  z-index: 20;
+  right: 20px;
+  bottom: 20px;
+  max-width: min(440px, calc(100vw - 40px));
+  margin: 0;
+  padding: 14px 18px;
+  border: 1px solid #e6c6c1;
+  border-radius: 12px;
+  background: #fff7f5;
+  color: #8d3028;
+  box-shadow: 0 12px 35px rgb(38 45 35 / 14%);
+}
+
+.account-alert {
+  position: fixed;
+  z-index: 21;
+  top: 20px;
+  right: 20px;
+  display: flex;
+  width: min(440px, calc(100vw - 40px));
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 20px;
+  border: 1px solid #c8d6ca;
+  border-left: 5px solid #365c49;
+  border-radius: 12px;
+  background: #fbfaf7;
+  box-shadow: 0 12px 35px rgb(38 45 35 / 18%);
+}
+
+.account-alert strong {
+  color: #294b38;
+}
+
+.account-alert p {
+  margin: 7px 0 0;
+  color: #555b52;
+  line-height: 1.5;
+}
+
+.account-alert button {
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #555b52;
+  font: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
 footer {
   padding: 24px;
   color: #777b73;

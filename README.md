@@ -3,7 +3,9 @@
 Application e-commerce en TypeScript : interface React, API Node.js, PostgreSQL
 et interfaces de gestion en terminal/SSH. L'API gère l'authentification par
 jeton, le catalogue, les paniers, les commandes, le paiement simulé et les
-annonces diffusées en temps réel par Server-Sent Events.
+annonces diffusées en temps réel par Server-Sent Events. Le flux authentifié
+diffuse aussi les alertes personnelles uniquement aux onglets du compte visé,
+et l’interface les affiche quelle que soit la page ouverte.
 
 ## Démarrer avec Docker Compose
 

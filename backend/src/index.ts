@@ -3,6 +3,11 @@ import { createServer } from "node:http";
 import express, { type NextFunction, type Request, type Response } from "express";
 import nodemailer from "nodemailer";
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
+import {
+  addEventSubscriber,
+  notifyReservationAccepted,
+  publishAnnouncement,
+} from "./event-stream.js";
 import { hashPassword, verifyPassword } from "./security.js";
 export const pool = new Pool({
   host: process.env.POSTGRES_HOST ?? "127.0.0.1",
@@ -291,16 +296,6 @@ app.post("/api/auth/logout", ...authenticated, async (request: AuthRequest, resp
 });
 app.get("/api/users/me", ...authenticated, (request: AuthRequest, response) => response.json(userDto(request.account!)));
 
-type Subscriber = { response: Response; userId: string };
-const subscribers = new Set<Subscriber>();
-function publish(event: unknown) {
-  const payload = `event: message\ndata: ${JSON.stringify(event)}\n\n`;
-  for (const subscriber of subscribers) {
-    if (subscriber.response.destroyed || !subscriber.response.write(payload)) {
-      if (subscriber.response.destroyed) subscribers.delete(subscriber);
-    }
-  }
-}
 app.get("/api/events", ...authenticated, (request: AuthRequest, response) => {
   response.status(200).set({
     "Content-Type": "text/event-stream; charset=utf-8",
@@ -309,14 +304,12 @@ app.get("/api/events", ...authenticated, (request: AuthRequest, response) => {
     "X-Accel-Buffering": "no",
   });
   response.write("event: ready\ndata: {}\n\n");
-  const subscriber = { response, userId: request.account!.id };
-  subscribers.add(subscriber);
+  addEventSubscriber(response, request.account!.id);
   const keepalive = setInterval(() => {
     if (!response.destroyed) response.write(": keepalive\n\n");
   }, 20_000);
   response.on("close", () => {
     clearInterval(keepalive);
-    subscribers.delete(subscriber);
   });
 });
 
@@ -617,6 +610,7 @@ app.post("/api/payments", ...authenticated, async (request: AuthRequest, respons
   } finally {
     client.release();
   }
+  notifyReservationAccepted(request.account!.id, orderRow!.business_id);
   response.status(201).json(orderSummary({ ...orderRow!, customer_email: request.account!.email }));
 });
 
@@ -634,7 +628,7 @@ app.post("/api/admin/announcements", ...adminOnly, async (request: AuthRequest, 
     "INSERT INTO announcements (author_id, title, content) VALUES ($1, $2, $3) RETURNING id, title, content, created_at",
     [request.account!.id, title, content],
   );
-  publish(result.rows[0]);
+  publishAnnouncement(result.rows[0]);
   response.status(201).json(result.rows[0]);
 });
 
@@ -864,6 +858,7 @@ app.post("/api/admin/orders", ...adminOnly, async (request: AuthRequest, respons
 });
 app.patch("/api/admin/orders/:code/status", ...adminOnly, async (request: AuthRequest, response) => {
   const input = body(request);
+  const code = text(request.params.code, "order code", 64);
   const status = text(input.status, "status", 32);
   const reason = typeof input.reason === "string" ? input.reason.trim() : "";
   if (!["paid", "shipped", "delivered", "cancelled"].includes(status)) throw new HttpError(409, "invalid status transition");
@@ -873,7 +868,7 @@ app.patch("/api/admin/orders/:code/status", ...adminOnly, async (request: AuthRe
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const selected = await client.query("SELECT id, status FROM orders WHERE business_id = $1 FOR UPDATE", [request.params.code]);
+    const selected = await client.query("SELECT id, user_id, status FROM orders WHERE business_id = $1 FOR UPDATE", [code]);
     const order = selected.rows[0];
     if (!order) throw new HttpError(404, "order not found");
     const allowed: Record<string, string[]> = { pending: ["paid", "cancelled"], paid: ["shipping", "cancelled"], shipping: ["delivered", "cancelled"] };
@@ -896,6 +891,7 @@ app.patch("/api/admin/orders/:code/status", ...adminOnly, async (request: AuthRe
       [order.id, request.account!.id, order.status, status, status === "cancelled" ? reason : null],
     );
     await client.query("COMMIT");
+    if (status === "paid") notifyReservationAccepted(order.user_id, code);
     response.status(204).end();
   } catch (error) {
     await client.query("ROLLBACK");

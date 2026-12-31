@@ -14,7 +14,7 @@
     "ssh:client": "node --env-file-if-exists=../.env dist/ssh.js client",
     "ssh:admin": "node --env-file-if-exists=../.env dist/ssh.js admin",
     "init-admin": "node --env-file-if-exists=../.env dist/cli.js init-admin",
-    "test": "npm run build && node --test dist/security.test.js",
+    "test": "npm run build && node --test dist/security.test.js dist/event-stream.test.js",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

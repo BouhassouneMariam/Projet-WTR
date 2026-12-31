@@ -64,3 +64,7 @@ L'accès SSH ne donne jamais de shell système. Les routes API vérifient
 Les opérations de paiement et de commande sont atomiques : une incohérence de
 stock ou de version annule la transaction. Les prix des lignes de commande sont
 des instantanés, afin que les détails gardent les montants appliqués à l'achat.
+Une réservation payée, par paiement client ou validation administrative, déclenche
+une alerte privée dans tous les onglets ouverts de son compte. Les événements
+d'exclusion des ventes utilisent le même flux ciblé via
+`notifyAccountExcluded(userId, saleCode)` dans `backend/src/event-stream.ts`.
