@@ -1,0 +1,35 @@
+{
+  "name": "wtr-backend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node --env-file-if-exists=../.env dist/index.js",
+    "dev": "node --env-file-if-exists=../.env --import tsx --watch src/index.ts",
+    "dev:client": "tsx src/cli.ts client",
+    "dev:admin": "tsx src/cli.ts admin",
+    "client": "node --env-file-if-exists=../.env dist/cli.js client",
+    "admin": "node --env-file-if-exists=../.env dist/cli.js admin",
+    "ssh:client": "node --env-file-if-exists=../.env dist/ssh.js client",
+    "ssh:admin": "node --env-file-if-exists=../.env dist/ssh.js admin",
+    "init-admin": "node --env-file-if-exists=../.env dist/cli.js init-admin",
+    "test": "npm run build && node --test dist/security.test.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "nodemailer": "^11.4.1",
+    "pg": "^8.16.3",
+    "ssh2": "^1.16.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/node": "^22.18.0",
+    "@types/nodemailer": "^6.4.17",
+    "@types/pg": "^8.15.5",
+    "@types/ssh2": "^1.15.5",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2"
+  }
+}

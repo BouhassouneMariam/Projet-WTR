@@ -1,184 +1,100 @@
-# go-project
+# WTR — Boutique en ligne
 
-Application e-commerce en Go organisée en couches domain, application,
-infrastructure et delivery : authentification, catalogue, recherche, panier,
-paiement simulé et gestion des commandes, avec interfaces terminal et SSH.
+Application e-commerce en TypeScript : interface React, API Node.js, PostgreSQL
+et interfaces de gestion en terminal/SSH. L'API gère l'authentification par
+jeton, le catalogue, les paniers, les commandes, le paiement simulé et les
+annonces diffusées en temps réel par Server-Sent Events.
 
-Le lancement, les interfaces, les routes et les tests sont décrits dans
-[Produits et panier](docs/produits-panier.md) et
-[Commandes et paiement](docs/commandes.md), ainsi que dans
-[Comptes et utilisateurs](docs/comptes-utilisateurs.md).
+## Démarrer avec Docker Compose
 
-Les conventions de code et d'architecture sont décrites dans
-[CONVENTIONS.md](CONVENTIONS.md).
-
-## Démarrer l'application
-
-Copiez `.env.example` vers `.env`, puis démarrez la base, ses migrations et
-catégories initiales, l'API Go et le front TypeScript :
+Prérequis : Docker Compose. Copiez `.env.example` vers `.env`, puis lancez :
 
 ```sh
 docker compose up --build -d --wait
 ```
 
-Ouvrez le front sur [http://localhost:3000](http://localhost:3000), l'API sur
-[http://localhost:8080](http://localhost:8080) et Mailpit sur
-[http://localhost:8025](http://localhost:8025). Le front relaie les requêtes
-`/api` vers l'API Go. Les ports du front, de l'API et de PostgreSQL peuvent
-être modifiés dans `.env`.
+- Front : [http://localhost:3000](http://localhost:3000)
+- API : [http://localhost:8080](http://localhost:8080)
+- État de santé : [http://localhost:8080/health](http://localhost:8080/health)
+- Mailpit : [http://localhost:8025](http://localhost:8025)
 
-Le front est dans `web/` : les routes sont déclarées dans `web/src/App.tsx` et
-les modules se trouvent dans `web/src/modules/` (authentification, catalogue,
-panier, commandes, paiement, annonces et administration).
-Pour lancer uniquement le serveur de développement du front, utilisez
-`npm --prefix web install`, puis `npm --prefix web run dev` ; ses requêtes API
-sont relayées vers `http://127.0.0.1:8080` par défaut.
-
-## Base de données
-
-Les migrations SQL sont appliquées dans l'ordre et les catégories initiales
-sont chargées par PostgreSQL lors de la création du volume `postgres_data`.
-Pour démarrer uniquement PostgreSQL et Mailpit :
+Créez le premier administrateur avec :
 
 ```sh
-docker compose up -d --wait db mailpit
+docker compose --profile setup run --rm init-admin
 ```
 
-Les migrations 001 à 008 sont exécutées dans l'ordre lors de la création du
-volume `postgres_data`. La migration 006 ajoute les catégories Informatique et Livres.
-Sur un volume existant, [appliquez la migration 006](docs/produits-panier.md#base-existante)
-une seule fois pour ajouter les catégories manquantes en conservant vos données.
-Les identifiants de développement sont configurables dans `.env`.
-La migration 007 permet de supprimer un compte en conservant ses commandes.
-Sur une base existante, [appliquez-la avant de lancer cette version](docs/comptes-utilisateurs.md#base-existante).
-La migration 008 crée la table des annonces ; appliquez-la également une fois
-sur les bases existantes avant de lancer cette version.
+Les codes de confirmation et de récupération de mot de passe sont
+reçus dans Mailpit. Les ports et paramètres de base de données sont configurables
+dans `.env`.
 
-La commande suivante crée le premier compte administrateur, déjà confirmé.
+Les migrations `migrations/` sont exécutées à la création du volume PostgreSQL.
+Pour appliquer de nouvelles migrations sur une base existante, suivez les
+instructions du fichier de migration correspondant ; ne supprimez pas le volume
+si vous souhaitez conserver les données.
+
+## Développement local
+
+Prérequis : Node.js 22 ou supérieur, npm et PostgreSQL. Démarrez PostgreSQL et
+Mailpit avec `docker compose up -d db mailpit`, puis installez les dépendances :
 
 ```sh
-docker compose run --rm init-admin
+npm --prefix backend install
+npm --prefix web install
 ```
 
-En développement, [Mailpit](http://127.0.0.1:8025) reçoit les codes de
-confirmation et de réinitialisation localement. L'API lancée par Docker joint
-`mailpit:1025`. Avec `go run ./cmd/server`, la valeur par défaut est
-`localhost:1025`. Les variables `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`,
-`SMTP_USERNAME` et `SMTP_PASSWORD` permettent de changer de serveur SMTP.
-
-Le serveur lit également les variables `POSTGRES_HOST`, `POSTGRES_PORT`,
-`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` et `POSTGRES_SSLMODE`.
-Il démarre le serveur HTTP sur `HTTP_ADDR` (par défaut `:8080`) et expose
-`GET /health` ainsi que les routes d'authentification ci-dessous. Après avoir
-démarré la base, lancez `go run ./cmd/server` puis ouvrez
-`http://localhost:8080/health`. Les valeurs par défaut de PostgreSQL
-correspondent à la configuration locale Docker Compose ; remplacez le mot de
-passe de développement hors environnement local.
-
-### Authentification et utilisateurs
-
-- `POST /api/auth/register` — crée un compte client (`email`, `password`).
-- `POST /api/auth/login` — vérifie les identifiants et la confirmation du
-  compte, puis renvoie un jeton Bearer valable 24 heures. Un compte non
-  confirmé reçoit une réponse `403` (`account is not confirmed`) et aucun
-  jeton ; confirmez-le avec `/api/auth/confirm` avant de vous connecter.
-- `POST /api/auth/confirm` — confirme un compte avec son adresse e-mail et le
-  code à 6 chiffres envoyé lors de l'inscription.
-- Les codes de confirmation et de réinitialisation expirent au bout de
-  15 minutes. Un code utilisé ou expiré ne peut plus être accepté.
-- `POST /api/auth/resend-confirmation` — génère un nouveau code de confirmation
-  pour un compte non confirmé.
-- `POST /api/auth/forgot-password` — demande un code à 6 chiffres valable
-  15 minutes pour réinitialiser le mot de passe. Renvoie toujours `204 No
-  Content` pour une adresse valide, qu'un compte existe ou non.
-- `POST /api/auth/reset-password` — remplace le mot de passe avec l'e-mail, le
-  code de réinitialisation et le nouveau mot de passe.
-- `GET /api/users/me` — renvoie le profil authentifié.
-- `GET /` — affiche la page racine de connexion au flux. La connexion reste
-  isolée dans `sessionStorage`, chaque onglet ouvre et ferme son propre
-  `fetch` SSE avec son jeton, et l'écoute précédente est annulée avant une
-  nouvelle connexion.
-- `GET /api/events` — ouvre un flux Server-Sent Events authentifié. Chaque
-  onglet ouvre sa propre requête avec `Authorization: Bearer <access_token>`.
-  Les événements personnels sont envoyés uniquement aux flux du compte
-  concerné ; les annonces sont diffusées à tous les flux authentifiés. Les
-  connexions sont retirées à leur fermeture. Le flux commence par `ready`,
-  émet ensuite des événements `message` et envoie un keepalive périodique.
-- `GET /api/announcements` — renvoie les 20 dernières annonces au compte
-  authentifié.
-- `POST /api/admin/announcements` — crée une annonce (`title`, `content`),
-  réservé aux administrateurs, l'enregistre puis la diffuse via SSE.
-- `POST /api/auth/logout` — révoque le jeton Bearer utilisé.
-
-Commencez par inscrire un client.
+Dans deux terminaux séparés, démarrez le backend et le front :
 
 ```sh
-curl -X POST http://localhost:8080/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"email":"ada@example.com","password":"correct-horse-battery"}'
+npm --prefix backend run dev
 ```
-
-Ouvrez Mailpit, puis remplacez `123456` par le code reçu pour ce compte.
 
 ```sh
-curl -X POST http://localhost:8080/api/auth/confirm \
-  -H "Content-Type: application/json" \
-  -d '{"email":"ada@example.com","code":"123456"}'
+npm --prefix web run dev
 ```
 
-Le compte confirmé peut se connecter depuis le terminal client ou via l'API.
+Vite relaie `/api` et `/health` vers `http://127.0.0.1:8080`. Pour le backend
+lancé directement sur l'hôte, configurez `SMTP_HOST=localhost` dans `.env`
+(Compose utilise le service `mailpit`). Pour compiler ou vérifier les types :
 
 ```sh
-curl -X POST http://localhost:8080/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"ada@example.com","password":"correct-horse-battery"}'
+npm --prefix backend run build
+npm --prefix backend run typecheck
+npm --prefix web run build
 ```
 
-Le jeton `access_token` renvoyé par la connexion s'envoie dans l'en-tête
-`Authorization: Bearer <jeton>` pour consulter le profil ou se déconnecter.
-Une adresse e-mail valide et un mot de passe de 8 à 256 octets sont requis.
-Les mots de passe sont stockés sous forme de hachages PBKDF2-SHA256 salés et
-les jetons ne sont stockés qu'avec leur empreinte. Les réponses utilisateur
-n'exposent jamais le hachage du mot de passe.
+## Interfaces terminal et SSH
 
-Arrêter le service sans supprimer les données :
+Les interfaces client et administrateur sont également en TypeScript. Après
+avoir compilé le backend, lancez `npm --prefix backend run client` ou
+`npm --prefix backend run admin`. Les variables `API_URL` et `API_TOKEN`
+permettent de choisir l'API et une session existante.
 
-```sh
-docker compose down
-```
+Les serveurs SSH n'ouvrent jamais de shell système : ils exposent uniquement
+l'interface applicative. Configurez les clés dans `.env`, puis lancez
+`npm --prefix backend run ssh:client` ou `npm --prefix backend run ssh:admin`.
+Le client SSH s'authentifie avec l'e-mail et le mot de passe d'un compte
+confirmé ; l'accès administrateur utilise `SSH_ADMIN_PUBLIC_KEY`.
 
-## Prérequis
+Pour créer un administrateur avec une invite interactive hors Docker, exécutez
+`npm --prefix backend run init-admin`.
 
-- Go 1.27 ou supérieur
-- Node.js 22 ou supérieur et npm (pour développer le front hors Docker)
-- Docker Compose
+## API principale
 
-## Lancer le point d'entrée historique
+Les routes privées attendent `Authorization: Bearer <jeton>`.
 
-```sh
-go run .
-```
+- `POST /api/auth/register`, `/login`, `/confirm`, `/resend-confirmation`,
+  `/forgot-password`, `/reset-password` et `/logout`
+- `GET /api/users/me`
+- `GET /api/products`, `/api/products/:id` et `/api/categories`
+- `GET /api/cart`, `POST /api/cart/items`, `PATCH /api/cart/items/:id` et
+  `DELETE /api/cart/items/:id`
+- `GET /api/payments/preview` et `POST /api/payments`
+- `GET /api/orders` et `GET /api/orders/:code`
+- `GET /api/announcements` et le flux SSE `GET /api/events`
+- Routes d'administration sous `/api/admin`
 
-## Vérifier et compiler le projet
-
-```sh
-go test ./...
-go build ./...
-```
-
-Le serveur s'exécute depuis `cmd/server` :
-
-```sh
-go run ./cmd/server
-```
-
-Les autres exécutables sont disponibles dans `cmd/client`, `cmd/admin`,
-`cmd/ssh-client` et `cmd/ssh-admin`. Dans le catalogue, `o` ouvre les commandes ;
-dans le panier, `p` ouvre le paiement simulé, avec la même session.
-
-Le [guide de démonstration SSH](docs/commandes.md#accès-ssh-client-et-administrateur)
-décrit le lancement simultané du client sur le port 2222 et de l'administration
-sur le port 2223. Le terminal administrateur propose la création de produits
-avec `n`, la gestion des commandes avec `o` et celle des utilisateurs avec `u`.
-Le client propose l'inscription et la récupération du compte depuis l'accueil,
-également accessible avec `ssh -t -p 2222 boutique@localhost`.
+Les migrations sont partagées par l'API TypeScript et la configuration Docker.
+Les mots de passe utilisent PBKDF2-SHA256 et les jetons ne sont enregistrés
+qu'avec leur empreinte. Le paiement est simulé ; aucune donnée de carte n'est
+conservée.

@@ -1,10 +1,12 @@
 .PHONY: build test db-up db-down
 
 build:
-	go build ./...
+	npm --prefix backend run build
+	npm --prefix web run build
 
 test:
-	go test ./...
+	npm --prefix backend test
+	npm --prefix web run typecheck
 
 db-up:
 	docker compose up -d db

@@ -1,98 +1,24 @@
-ecommerce/
-│
-├── web/
-│   ├── src/
-│   │   ├── modules/
-│   │   │   ├── auth/
-│   │   │   ├── catalog/
-│   │   │   ├── cart/
-│   │   │   ├── orders/
-│   │   │   ├── payments/
-│   │   │   └── admin/
-│   │   ├── App.tsx
-│   │   ├── main.tsx
-│   │   └── styles.css
-│   ├── Dockerfile
-│   ├── package.json
-│   ├── tsconfig.json
-│   └── vite.config.ts
-│
-├── cmd/
-│   ├── server/
-│   │   └── main.go
-│   ├── client/
-│   │   └── main.go
-│   ├── admin/
-│   │   └── main.go
-│   ├── ssh-client/
-│   │   └── main.go
-│   └── ssh-admin/
-│       └── main.go
-│
-├── internal/
-│   │
-│   ├── domain/
-│   │   ├── user/
-│   │   │   ├── entity.go
-│   │   │   ├── repository.go
-│   │   │   └── errors.go
-│   │   ├── product/
-│   │   ├── cart/
-│   │   ├── order/
-│   │   └── payment/
-│   │
-│   ├── application/
-│   │   ├── auth/
-│   │   ├── user/
-│   │   ├── product/
-│   │   ├── cart/
-│   │   ├── order/
-│   │   └── payment/
-│   │
-│   ├── infrastructure/
-│   │   ├── persistence/
-│   │   │   └── postgres/
-│   │   │       ├── user_repository.go
-│   │   │       ├── product_repository.go
-│   │   │       ├── cart_repository.go
-│   │   │       └── order_repository.go
-│   │   ├── security/
-│   │   └── email/
-│   │
-│   ├── delivery/
-│   │   ├── http/
-│   │   │   ├── handlers/
-│   │   │   ├── middleware/
-│   │   │   ├── routes.go
-│   │   │   └── dto/
-│   │   ├── cli/
-│   │   │   ├── client/
-│   │   │   ├── admin/
-│   │   │   └── styles/
-│   │   └── ssh/
-│   │
-│   └── config/
-│
-├── migrations/
-│   ├── 001_create_users.sql
-│   ├── 002_create_products.sql
-│   ├── 003_create_carts.sql
-│   ├── 004_create_orders.sql
-│   ├── 005_create_payments.sql
-│   └── 006_seed_categories.sql
-│
-├── tests/
-│   ├── integration/
-│   └── e2e/
-│
-├── docker-compose.yml
-├── Dockerfile
-├── .env.example
-├── go.mod
-├── go.sum
-├── Makefile
-└── README.md
+# Structure du projet
 
-Docker Compose démarre PostgreSQL, applique les migrations et charge les
-données initiales lors de la création du volume, puis démarre l'API Go et le
-front TypeScript. Les modules du front sont des emplacements prêts à compléter.
+```text
+.
+├── backend/
+│   ├── src/
+│   │   ├── index.ts          # API HTTP, SSE, PostgreSQL et authentification
+│   │   ├── cli.ts            # Interfaces terminal client et administration
+│   │   ├── ssh.ts            # Points d'entrée des interfaces SSH
+│   │   ├── security.ts       # Hachage PBKDF2-SHA256
+│   │   └── security.test.ts  # Tests unitaires de sécurité
+│   ├── package.json
+│   └── tsconfig.json
+├── web/
+│   └── src/                  # Front React et TypeScript
+├── migrations/               # Migrations PostgreSQL
+├── tests/
+│   └── demo/                 # Base de démonstration isolée
+├── docker-compose.yml
+└── Dockerfile                # Image du backend TypeScript
+```
+
+Le navigateur et les terminaux communiquent avec les mêmes routes API. Les
+migrations SQL définissent le schéma consommé par le backend TypeScript.

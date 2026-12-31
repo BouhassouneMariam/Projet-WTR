@@ -12,3 +12,5 @@ coverage.out
 .ssh
 web/node_modules
 web/dist
+backend/node_modules
+backend/dist

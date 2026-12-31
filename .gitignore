@@ -3,17 +3,6 @@
 .env.*
 !.env.example
 
-# Go build artifacts
-/server
-*.exe
-*.test
-*.out
-coverage.out
-
-# Go workspace
-go.work
-go.work.sum
-
 # IDE and OS files
 .idea/
 .vscode/
@@ -23,6 +12,10 @@ Thumbs.db
 # Local SSH host keys
 .ssh/
 
-# TypeScript frontend
+# TypeScript dependencies and build output
+node_modules/
+dist/
+backend/node_modules/
+backend/dist/
 web/node_modules/
 web/dist/
