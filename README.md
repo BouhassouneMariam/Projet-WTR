@@ -96,11 +96,16 @@ Les routes privées attendent `Authorization: Bearer <jeton>`.
 - `GET /api/announcements` et le flux SSE `GET /api/events`
 - Routes d'administration sous `/api/admin`
 
-`GET /api/admin/dashboard` est réservé aux administrateurs et retourne le
-nombre de comptes uniques ayant un flux SSE ouvert. Les mises à jour sont
-diffusées en direct aux seuls administrateurs connectés. Les statistiques par
-salon ne sont pas disponibles tant que le modèle et les événements de salons
-ne sont pas intégrés.
+`GET /api/admin/dashboard` est réservé aux administrateurs et retourne un état
+initial : comptes uniques ayant un flux SSE ouvert et compteurs par vente
+(présents, messages, réservations). Le tableau charge cet état une fois à son
+ouverture, puis reçoit les mises à jour `admin.stats` sur `GET /api/events`,
+sans interrogation périodique. Les modules backend publient les événements
+`reservation.created`, `room.presence`, `chat.sent` et `room.excluded` avec
+`publish(type, payload)` depuis `backend/src/event-stream.ts`. Les alertes de
+réservation et d’exclusion restent privées pour le compte concerné. Les
+compteurs de vente sont en mémoire et repartent à zéro au redémarrage du
+serveur ; le compteur de comptes connectés reflète les connexions SSE actives.
 
 Les migrations sont partagées par l'API TypeScript et la configuration Docker.
 Les mots de passe utilisent PBKDF2-SHA256 et les jetons ne sont enregistrés

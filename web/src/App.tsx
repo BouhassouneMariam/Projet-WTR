@@ -66,7 +66,8 @@ function isAdminDashboardStats(value: unknown): value is AdminDashboardStats {
   return isRecord(value)
     && typeof value.online_accounts === "number"
     && Number.isSafeInteger(value.online_accounts)
-    && value.online_accounts >= 0;
+    && value.online_accounts >= 0
+    && (!("sales" in value) || isRecord(value.sales));
 }
 
 async function responseError(response: Response) {
@@ -103,7 +104,8 @@ async function consumeEvents(
           .join("\n");
         if (data) {
           const event: unknown = JSON.parse(data);
-          if (eventName === "dashboard_stats" && isAdminDashboardStats(event)) {
+          if ((eventName === "admin.stats" || eventName === "dashboard_stats")
+              && isAdminDashboardStats(event)) {
             window.dispatchEvent(new CustomEvent("wtr:admin-dashboard", { detail: event }));
           } else if (eventName === "message" && isAccountAlert(event)) {
             onAlert(event);

@@ -1,18 +1,48 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { accessTokenKey, authChangedEvent } from "../../auth";
 import AnnouncementsModule from "../announcements";
 
 type DashboardStats = {
   online_accounts: number;
+  sales: Record<string, SaleDashboardStats>;
+};
+
+type SaleDashboardStats = {
+  present_accounts: number;
+  message_count: number;
+  reservation_count: number;
 };
 
 function isDashboardStats(value: unknown): value is DashboardStats {
-  return typeof value === "object"
-    && value !== null
-    && "online_accounts" in value
-    && typeof value.online_accounts === "number"
-    && Number.isSafeInteger(value.online_accounts)
-    && value.online_accounts >= 0;
+  if (typeof value !== "object"
+      || value === null
+      || !("online_accounts" in value)
+      || typeof value.online_accounts !== "number"
+      || !Number.isSafeInteger(value.online_accounts)
+      || value.online_accounts < 0
+      || !("sales" in value)
+      || typeof value.sales !== "object"
+      || value.sales === null
+      || Array.isArray(value.sales)) {
+    return false;
+  }
+
+  return Object.values(value.sales).every((sale) =>
+    typeof sale === "object"
+      && sale !== null
+      && "present_accounts" in sale
+      && typeof sale.present_accounts === "number"
+      && Number.isSafeInteger(sale.present_accounts)
+      && sale.present_accounts >= 0
+      && "message_count" in sale
+      && typeof sale.message_count === "number"
+      && Number.isSafeInteger(sale.message_count)
+      && sale.message_count >= 0
+      && "reservation_count" in sale
+      && typeof sale.reservation_count === "number"
+      && Number.isSafeInteger(sale.reservation_count)
+      && sale.reservation_count >= 0,
+  );
 }
 
 async function responseError(response: Response) {
@@ -29,12 +59,16 @@ function AdminDashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const eventRevision = useRef(0);
 
   useEffect(() => {
     const updateToken = () => setToken(sessionStorage.getItem(accessTokenKey));
     const updateStats = (event: Event) => {
       const nextStats = (event as CustomEvent<unknown>).detail;
-      if (isDashboardStats(nextStats)) setStats(nextStats);
+      if (isDashboardStats(nextStats)) {
+        eventRevision.current += 1;
+        setStats(nextStats);
+      }
     };
     window.addEventListener(authChangedEvent, updateToken);
     window.addEventListener("wtr:admin-dashboard", updateStats);
@@ -53,6 +87,7 @@ function AdminDashboard() {
     }
 
     const controller = new AbortController();
+    const revisionAtRequest = eventRevision.current;
     async function loadDashboard() {
       setLoading(true);
       setError("");
@@ -74,7 +109,7 @@ function AdminDashboard() {
         if (!response.ok) throw new Error(await responseError(response));
         const result: unknown = await response.json();
         if (!isDashboardStats(result)) throw new Error("Réponse invalide du tableau de bord.");
-        setStats(result);
+        if (eventRevision.current === revisionAtRequest) setStats(result);
       } catch (cause) {
         if (controller.signal.aborted) return;
         setError(cause instanceof Error ? cause.message : "Impossible de charger le tableau de bord.");
@@ -101,19 +136,29 @@ function AdminDashboard() {
       {loading && <p className="dashboard-message" role="status">Chargement des indicateurs…</p>}
       {error && <p className="announcement-error" role="alert">{error}</p>}
       {stats && (
-        <article className="dashboard-stat-card" aria-live="polite">
-          <p>Comptes uniques connectés</p>
-          <strong>{stats.online_accounts}</strong>
-          <span>Un compte ouvert dans plusieurs onglets n’est compté qu’une fois.</span>
-        </article>
+        <>
+          <article className="dashboard-stat-card" aria-live="polite">
+            <p>Comptes uniques connectés</p>
+            <strong>{stats.online_accounts}</strong>
+            <span>Un compte ouvert dans plusieurs onglets n’est compté qu’une fois.</span>
+          </article>
+          {Object.entries(stats.sales).map(([saleId, sale]) => (
+            <article className="dashboard-stat-card" aria-live="polite" key={saleId}>
+              <p>Vente {saleId}</p>
+              <strong>{sale.present_accounts}</strong>
+              <span>
+                Présents · {sale.message_count} messages · {sale.reservation_count} réservations
+              </span>
+            </article>
+          ))}
+        </>
       )}
-      <aside className="dashboard-unavailable">
-        <h2>Statistiques par salon</h2>
-        <p>
-          Indisponibles : cette version ne fournit pas encore de salons ni
-          d’événements de présence, messages ou réservations par salon.
-        </p>
-      </aside>
+      {stats && Object.keys(stats.sales).length === 0 && (
+        <aside className="dashboard-unavailable">
+          <h2>Statistiques par vente</h2>
+          <p>Aucune activité de vente n’a encore été reçue.</p>
+        </aside>
+      )}
     </section>
   );
 }

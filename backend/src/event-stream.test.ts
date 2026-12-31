@@ -7,6 +7,7 @@ import {
   notifyAccountExcluded,
   notifyReservationAccepted,
   publishAnnouncement,
+  publish,
 } from "./event-stream.js";
 
 class TestResponse {
@@ -116,4 +117,45 @@ test("revoked users lose their SSE dashboard subscription", () => {
   closeEventSubscribersForUser("revoked-customer");
   closeEventSubscribersForUser("another-customer");
   assert.equal(getDashboardStats().online_accounts, initialCount);
+});
+
+test("internal sale events update admin stats and send exclusions privately", () => {
+  const saleId = "sale-event-test";
+  const adminTab = new TestResponse();
+  const customerTab = new TestResponse();
+  const otherCustomerTab = new TestResponse();
+  addEventSubscriber(adminTab, "sale-admin", true);
+  addEventSubscriber(customerTab, "sale-customer");
+  addEventSubscriber(otherCustomerTab, "other-customer");
+
+  publish("room.presence", { eventId: "presence-1", saleId, presentCount: 2 });
+  publish("chat.sent", { eventId: "chat-1", saleId });
+  publish("reservation.created", {
+    eventId: "reservation-1",
+    saleId,
+    userId: "sale-customer",
+    stock: 0,
+  });
+  publish("room.excluded", {
+    eventId: "exclusion-1",
+    saleId,
+    userId: "sale-customer",
+  });
+
+  const stats = getDashboardStats();
+  assert.deepEqual(stats.sales[saleId], {
+    present_accounts: 2,
+    message_count: 1,
+    reservation_count: 1,
+  });
+  assert.match(adminTab.chunks.at(-1)!, /event: admin\.stats/);
+  assert.ok(adminTab.chunks.at(-1)!.includes('"sale-event-test"'));
+  assert.equal(customerTab.chunks.length, 2);
+  assert.match(customerTab.chunks[0]!, /"type":"reservation_accepted"/);
+  assert.match(customerTab.chunks[1]!, /"type":"exclusion"/);
+  assert.equal(otherCustomerTab.chunks.length, 0);
+
+  closeEventSubscribersForUser("sale-admin");
+  closeEventSubscribersForUser("sale-customer");
+  closeEventSubscribersForUser("other-customer");
 });
